@@ -11,6 +11,10 @@
     <script src="lib/html5-qrcode.min.js" type="text/javascript"></script>
     <script src="lib/chart.umd.min.js"></script>
     <script src="lib/JsBarcode.all.min.js"></script>
+    <!-- Firebase (محلية — للمزامنة السحابية بين الأجهزة) -->
+    <script src="lib/firebase/firebase-app-compat.js"></script>
+    <script src="lib/firebase/firebase-auth-compat.js"></script>
+    <script src="lib/firebase/firebase-firestore-compat.js"></script>
 
     <!-- PWA Meta Tags & Manifest -->
     <meta name="theme-color" content="#1e40af">
@@ -533,14 +537,23 @@
                         </button>
                     </div>
 
-                    <!-- Cloud Sync Config -->
+                    <!-- Cloud Sync -->
                     <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 border-l-4 border-l-blue-500">
-                        <h3 class="font-bold text-lg mb-2 text-blue-800"><i class="fa-solid fa-cloud-arrow-up"></i> الربط السحابي (Firebase)</h3>
-                        <p class="text-xs text-gray-600 mb-4">انسخ كود <code>firebaseConfig</code> من حسابك والصقه هنا لمزامنة البيانات بين الأجهزة.</p>
-                        <textarea id="settings-firebase-config" rows="5" class="w-full p-2 text-left bg-gray-900 text-green-400 font-mono text-xs rounded-lg mb-3" placeholder='{ "apiKey": "...", "authDomain": "...", ... }' dir="ltr"></textarea>
-                        <button onclick="saveFirebaseConfig()" class="w-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-bold">
-                            تفعيل الربط السحابي
-                        </button>
+                        <h3 class="font-bold text-lg mb-1 text-blue-800"><i class="fa-solid fa-cloud-arrow-up"></i> المزامنة السحابية (حسابك الخاص)</h3>
+                        <p class="text-xs text-gray-600 mb-3">سجّل الدخول بنفس البريد وكلمة المرور على كل أجهزتك (الجوال + الكمبيوتر + نسخة اليو إس بي) — أي إضافة على جهاز تظهر فورًا على الباقي.</p>
+                        <div id="sync-status" class="text-xs font-bold mb-3 px-3 py-2 rounded-lg bg-gray-100 text-gray-600">جاري التحقق من حالة الربط...</div>
+                        <div id="sync-form">
+                            <input id="sync-email" type="email" dir="ltr" placeholder="البريد الإلكتروني" class="w-full p-2 mb-2 border border-gray-200 rounded-lg text-sm" autocomplete="email">
+                            <input id="sync-pass" type="password" dir="ltr" placeholder="كلمة المرور (6 أحرف على الأقل)" class="w-full p-2 mb-3 border border-gray-200 rounded-lg text-sm" autocomplete="current-password">
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="syncLogin()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg font-bold text-sm"><i class="fa-solid fa-right-to-bracket"></i> تسجيل الدخول</button>
+                                <button onclick="syncRegister()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg font-bold text-sm"><i class="fa-solid fa-user-plus"></i> إنشاء حساب</button>
+                            </div>
+                        </div>
+                        <div id="sync-logout" class="hidden">
+                            <button onclick="syncLogout()" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-lg font-bold text-sm"><i class="fa-solid fa-right-from-bracket"></i> تسجيل الخروج</button>
+                        </div>
+                        <p class="text-[11px] text-gray-500 mt-3">أول مرة: «إنشاء حساب». باقي الأجهزة: «تسجيل الدخول» بالبيانات نفسها.</p>
                     </div>
                 </div>
             </section>
@@ -1356,21 +1369,260 @@
             window.print();
         }
 
-        // Firebase Sync Config
-        function saveFirebaseConfig() {
-            const configText = document.getElementById('settings-firebase-config').value.trim();
-            if (!configText) {
-                showToast('الرجاء إدخال بيانات الربط (JSON)', 'error');
-                return;
+        // ============================================================
+        //  المزامنة السحابية (Firebase) — ربط الأجهزة بحساب واحد
+        // ============================================================
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyBW4QjJcD-Sq5esDn_D_eWbzJtB7ZFouoI",
+            authDomain: "power-shop-kharouba.firebaseapp.com",
+            projectId: "power-shop-kharouba",
+            storageBucket: "power-shop-kharouba.firebasestorage.app",
+            messagingSenderId: "765829950551",
+            appId: "1:765829950551:web:0beacd0b4a77f323ed4712"
+        };
+
+        const SYNC = {
+            types: ['repairs', 'inventory', 'finances', 'debts', 'todos', 'sales', 'purchases'],
+            user: null, db: null, unsub: null,
+            ready: false, applying: false, pushing: false,
+            timer: null,
+            known: {},      // ما هو موجود في السحابة: docId -> hash
+            localHash: {},  // آخر نسخة رُفعت بنجاح: docId -> hash
+            stamp: {}       // آخر تعديل محلي: docId -> وقت
+        };
+
+        function syncArr(type) { return window['global' + type.charAt(0).toUpperCase() + type.slice(1)] || []; }
+        function syncSetArr(type, val) { window['global' + type.charAt(0).toUpperCase() + type.slice(1)] = val; }
+        function syncEnsureId(item) {
+            if (item && typeof item === 'object' && !item.id) item.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+            return item;
+        }
+        function syncHash(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h) ^ s.charCodeAt(i); return h >>> 0; }
+        function syncItemHash(item) { return syncHash(JSON.stringify(item)); }
+        function syncDocId(type, item) { return type + '__' + item.id; }
+        function syncCol() { return SYNC.db.collection('users').doc(SYNC.user.uid).collection('items'); }
+
+        function syncSetStatus(state, val) {
+            const el = document.getElementById('sync-status');
+            const form = document.getElementById('sync-form');
+            const out = document.getElementById('sync-logout');
+            if (!el) return;
+            let cls = 'text-xs font-bold mb-3 px-3 py-2 rounded-lg ';
+            let txt = '';
+            if (state === 'in') {
+                cls += 'bg-emerald-100 text-emerald-700';
+                txt = '✓ مرتبط بحساب: ' + (val || '') + (navigator.onLine ? ' — المزامنة تلقائية' : ' — بدون إنترنت (تزامن تلقائيًا عند الاتصال)');
+                if (form) form.classList.add('hidden');
+                if (out) out.classList.remove('hidden');
+            } else {
+                if (form) form.classList.remove('hidden');
+                if (out) out.classList.add('hidden');
+                if (state === 'sdk') { cls += 'bg-red-100 text-red-700'; txt = 'المزامنة غير متاحة: تعذر تحميل مكتبات Firebase'; }
+                else if (state === 'err') { cls += 'bg-red-100 text-red-700'; txt = 'خطأ في تهيئة المزامنة — أعد فتح الصفحة'; }
+                else { cls += 'bg-gray-100 text-gray-600'; txt = 'غير مرتبط — اربط حسابك لمزامنة البيانات بين أجهزتك'; }
             }
+            el.className = cls; el.textContent = txt;
+        }
+
+        function syncErrMsg(err) {
+            const c = (err && err.code) || '';
+            const map = {
+                'auth/email-already-in-use': 'هذا البريد مسجّل مسبقًا — اضغط «تسجيل الدخول»',
+                'auth/invalid-email': 'صيغة البريد الإلكتروني غير صحيحة',
+                'auth/weak-password': 'كلمة المرور ضعيفة (6 أحرف على الأقل)',
+                'auth/user-not-found': 'لا يوجد حساب بهذا البريد — اضغط «إنشاء حساب»',
+                'auth/wrong-password': 'كلمة المرور غير صحيحة',
+                'auth/invalid-credential': 'بيانات الدخول غير صحيحة',
+                'auth/invalid-login-credentials': 'بيانات الدخول غير صحيحة',
+                'auth/too-many-requests': 'محاولات كثيرة جدًا — انتظر قليلًا ثم أعد المحاولة',
+                'auth/network-request-failed': 'تعذر الاتصال بالإنترنت',
+                'auth/user-disabled': 'هذا الحساب معطّل'
+            };
+            return map[c] || ('تعذر إتمام العملية: ' + ((err && err.message) || c));
+        }
+
+        // --- الدخول / إنشاء حساب / الخروج ---
+        function syncLogin() {
+            if (!SYNC.sdk) { showToast('المزامنة غير متاحة على هذا الجهاز', 'error'); return; }
+            const email = document.getElementById('sync-email').value.trim();
+            const pass = document.getElementById('sync-pass').value;
+            if (!email || !pass) { showToast('أدخل البريد الإلكتروني وكلمة المرور', 'error'); return; }
+            firebase.auth().signInWithEmailAndPassword(email, pass)
+                .then(() => showToast('تم تسجيل الدخول — جارٍ مزامنة البيانات', 'success'))
+                .catch(e => showToast(syncErrMsg(e), 'error'));
+        }
+        function syncRegister() {
+            if (!SYNC.sdk) { showToast('المزامنة غير متاحة على هذا الجهاز', 'error'); return; }
+            const email = document.getElementById('sync-email').value.trim();
+            const pass = document.getElementById('sync-pass').value;
+            if (!email || !pass) { showToast('أدخل البريد الإلكتروني وكلمة المرور', 'error'); return; }
+            if (pass.length < 6) { showToast('كلمة المرور يجب أن تكون 6 أحرف على الأقل', 'error'); return; }
+            firebase.auth().createUserWithEmailAndPassword(email, pass)
+                .then(() => showToast('تم إنشاء الحساب — جارٍ رفع بياناتك للسحابة', 'success'))
+                .catch(e => showToast(syncErrMsg(e), 'error'));
+        }
+        function syncLogout() {
+            if (!SYNC.sdk) return;
+            firebase.auth().signOut().catch(() => {});
+        }
+
+        // --- التهيئة ---
+        function syncInit() {
+            if (typeof firebase === 'undefined') { syncSetStatus('sdk'); return; }
             try {
-                const configJson = JSON.parse(configText);
-                localStorage.setItem('power_firebase_config', configText);
-                showToast('تم حفظ الإعدادات! جاري التجهيز السحابي...', 'success');
+                if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+                SYNC.sdk = true;
+                try { firebase.firestore().enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {}
+                firebase.auth().onAuthStateChanged(user => {
+                    try {
+                        SYNC.user = user || null;
+                        if (user) {
+                            SYNC.db = firebase.firestore();
+                            SYNC.ready = true;
+                            SYNC.known = {}; SYNC.localHash = {}; SYNC.stamp = {};
+                            syncStartListener();
+                            syncSchedulePush();          // ارفع ما هو موجود محليًا
+                            syncSetStatus('in', user.email);
+                        } else {
+                            SYNC.ready = false;
+                            if (SYNC.unsub) { try { SYNC.unsub(); } catch (e) {} SYNC.unsub = null; }
+                            SYNC.db = null;
+                            syncSetStatus('out');
+                        }
+                    } catch (e) { console.warn('auth state error', e); }
+                });
             } catch (e) {
-                showToast('الصيغة غير صحيحة، تأكد من نسخ الكود بشكل سليم', 'error');
+                console.warn('sync init failed', e);
+                syncSetStatus('err');
             }
         }
+
+        // --- الاستماع للتغييرات من السحابة ---
+        function syncStartListener() {
+            if (!SYNC.ready || SYNC.unsub) return;
+            SYNC.unsub = syncCol().onSnapshot(snap => {
+                if (SYNC.pushing) return;               // أثناء الرفع لا نطبّق (سنعيد الجدولة)
+                try { syncApplySnapshot(snap); } catch (e) { console.warn('sync apply failed', e); }
+            }, err => console.warn('sync listener error', err && err.message));
+        }
+
+        function syncApplySnapshot(snap) {
+            const remote = {};
+            snap.forEach(d => { const v = d.data(); if (v && v.d && v.t) remote[d.id] = v; });
+
+            const prevKnown = SYNC.known;
+            const newKnown = {};
+            const replace = {};
+            const addByType = {};
+            SYNC.types.forEach(t => addByType[t] = []);
+
+            // فهرس العناصر المحلية
+            const localIndex = {};   // docId -> {type, item}
+            SYNC.types.forEach(type => syncArr(type).forEach(item => {
+                syncEnsureId(item);
+                localIndex[syncDocId(type, item)] = { type: type, item: item };
+            }));
+
+            Object.keys(remote).forEach(id => {
+                const v = remote[id];
+                if (SYNC.types.indexOf(v.t) < 0) return;
+                const h = syncItemHash(v.d);
+                newKnown[id] = h;
+                const loc = localIndex[id];
+                if (loc) {
+                    const localH = syncItemHash(loc.item);
+                    if (localH === h) { SYNC.localHash[id] = h; return; }
+                    if (SYNC.stamp[id] && SYNC.stamp[id] > (v.u || 0)) return;  // المحلي أحدث — سيُرفع لاحقًا
+                    replace[id] = v.d;
+                } else {
+                    addByType[v.t].push(v.d);
+                }
+                SYNC.localHash[id] = h;   // اعتمد النسخة السحابية حتى لا يعاد رفعها
+            });
+
+            // ما كان في السحابة واختفى => حُذف من جهاز آخر
+            const removeIds = {};
+            Object.keys(prevKnown).forEach(id => { if (!remote[id]) removeIds[id] = true; });
+
+            let changed = false;
+            SYNC.types.forEach(type => {
+                const orig = syncArr(type);
+                let arr = orig.map(item => {
+                    syncEnsureId(item);
+                    const id = syncDocId(type, item);
+                    return replace[id] ? replace[id] : item;
+                }).filter(item => !removeIds[syncDocId(type, item)]);
+                const added = addByType[type];
+                if (added.length) arr = arr.concat(added);
+                if (JSON.stringify(arr) !== JSON.stringify(orig)) { syncSetArr(type, arr); changed = true; }
+            });
+
+            SYNC.known = newKnown;
+            if (!changed) return;
+
+            SYNC.applying = true;
+            try { saveToLocal(); } finally { SYNC.applying = false; }
+            renderAll();
+        }
+
+        // --- رفع التعديلات المحلية ---
+        function syncSchedulePush() {
+            if (!SYNC.ready || SYNC.applying) return;
+            if (SYNC.timer) clearTimeout(SYNC.timer);
+            SYNC.timer = setTimeout(syncPush, 1200);
+        }
+
+        function syncPush() {
+            SYNC.timer = null;
+            if (!SYNC.ready || !SYNC.user || !SYNC.db) return;
+            if (!navigator.onLine) return;                       // يُعاد تلقائيًا عند الاتصال
+            if (SYNC.pushing) { syncSchedulePush(); return; }
+
+            const batch = SYNC.db.batch();
+            const seen = {};
+            let ops = 0;
+
+            SYNC.types.forEach(type => {
+                syncArr(type).forEach(raw => {
+                    const item = syncEnsureId(raw);
+                    const id = syncDocId(type, item);
+                    seen[id] = true;
+                    const h = syncItemHash(item);
+                    if (SYNC.localHash[id] === h) return;        // لم يتغير — لا كتابة
+                    batch.set(syncCol().doc(id), { t: type, d: item, u: Date.now() });
+                    SYNC.localHash[id] = h;
+                    SYNC.known[id] = h;
+                    SYNC.stamp[id] = Date.now();
+                    ops++;
+                });
+            });
+
+            // حذف ما حُذف محليًا وكان موجودًا في السحابة
+            Object.keys(SYNC.known).forEach(id => {
+                if (seen[id]) return;
+                batch.delete(syncCol().doc(id));
+                delete SYNC.known[id]; delete SYNC.localHash[id]; delete SYNC.stamp[id];
+                ops++;
+            });
+
+            if (!ops) return;
+            SYNC.pushing = true;
+            const st = document.getElementById('sync-status');
+            if (st && SYNC.user) st.textContent = '⏳ جارٍ مزامنة البيانات...';
+            batch.commit().then(() => {
+                SYNC.pushing = false;
+                syncSetStatus('in', SYNC.user && SYNC.user.email);
+                if (SYNC.timer) syncSchedulePush();
+            }).catch(err => {
+                SYNC.pushing = false;
+                syncSetStatus('in', SYNC.user && SYNC.user.email);
+                console.warn('sync push failed:', err && err.message);
+                if (err && (err.code === 'unavailable' || err.code === 'deadline-exceeded')) syncSchedulePush();
+            });
+        }
+
+        window.addEventListener('online', () => { if (SYNC.ready) { syncSetStatus('in', SYNC.user && SYNC.user.email); syncSchedulePush(); } });
+        window.addEventListener('offline', () => { if (SYNC.ready) syncSetStatus('in', SYNC.user && SYNC.user.email); });
 
         // Dashboard Stats
         function updateDashboardStats() {
@@ -2862,6 +3114,10 @@
             } catch(e) {
                 showToast('تنبيه: تعذر حفظ البيانات (مساحة التخزين ممتلئة؟)', 'error');
             }
+            syncSchedulePush();   // رفع التغييرات إلى السحابة (إن كان الربط مفعّلًا)
+        }
+        function renderAll() {
+            renderRepairs(); renderInventory(); renderExpenses(); renderDebts(); renderTodos(); renderSales(); renderPurchases(); renderCart(); renderCustomers(); renderTechStats(); updateDashboardStats();
         }
         function loadFromLocal() {
             window.globalRepairs = safeParse('power_repairs', []);
@@ -2872,12 +3128,9 @@
             window.globalSales = safeParse('power_sales', []);
             window.globalPurchases = safeParse('power_purchases', []);
             
-            const savedConfig = localStorage.getItem('power_firebase_config');
-            if(savedConfig) document.getElementById('settings-firebase-config').value = savedConfig;
-
             try { pinHash = localStorage.getItem('power_pin') || null; } catch(e) { pinHash = null; }
 
-            renderRepairs(); renderInventory(); renderExpenses(); renderDebts(); renderTodos(); renderSales(); renderPurchases(); renderCart(); renderCustomers(); renderTechStats(); updateDashboardStats();
+            renderAll();
             updatePinStatus();
             updateBackupStatus();
             checkBackupReminder();
@@ -2887,6 +3140,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             console.log("App loaded. Initializing Data.");
             loadFromLocal();
+            syncInit();   // المزامنة السحابية (إن كان الربط مفعّلًا)
 
             // PIN lock on open
             if (pinHash) showLockScreen();

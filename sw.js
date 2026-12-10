@@ -1,5 +1,5 @@
 /* الخروبة — Service Worker: يعمل بدون إنترنت بعد أول تحميل */
-const CACHE_NAME = 'kharouba-v3';
+const CACHE_NAME = 'kharouba-v4';
 // يشمل النسختين: index.html (نشر ويب) و power.html (نسخة اليو إس بي) — المفقود لا يُفشل التثبيت
 const APP_SHELL = ['./', './index.html', './power.html', './manifest.webmanifest', './sw.js'];
 
@@ -11,6 +11,9 @@ const CDN_ASSETS = [
   './lib/html5-qrcode.min.js',
   './lib/chart.umd.min.js',
   './lib/JsBarcode.all.min.js',
+  './lib/firebase/firebase-app-compat.js',
+  './lib/firebase/firebase-auth-compat.js',
+  './lib/firebase/firebase-firestore-compat.js',
   './lib/icon.png',
   './lib/fontawesome/webfonts/fa-solid-900.woff2',
   './lib/fontawesome/webfonts/fa-regular-400.woff2',
