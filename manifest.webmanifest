@@ -1,0 +1,14 @@
+{
+    "name": "الخروبة - نظام إدارة المحل",
+    "short_name": "الخروبة",
+    "start_url": ".",
+    "scope": ".",
+    "display": "standalone",
+    "background_color": "#ffffff",
+    "theme_color": "#1e40af",
+    "lang": "ar",
+    "dir": "rtl",
+    "icons": [
+        { "src": "lib/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    ]
+}
