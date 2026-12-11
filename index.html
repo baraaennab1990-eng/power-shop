@@ -714,16 +714,21 @@
                     <label class="block text-gray-700 mb-1">العطل / المشكلة</label>
                     <textarea id="repair-issue" rows="2" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
                 </div>
-                <div class="grid grid-cols-2 gap-4">
+                <div class="grid grid-cols-3 gap-3">
                     <div>
                         <label class="block text-gray-700 mb-1">التكلفة (للمحل)</label>
                         <input type="number" id="repair-cost" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
                     </div>
                     <div>
                         <label class="block text-gray-700 mb-1">السعر (للزبون)</label>
-                        <input type="number" id="repair-price" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                        <input type="number" id="repair-price" oninput="updateRepairNet()" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 mb-1">الخصم</label>
+                        <input type="number" id="repair-discount" min="0" step="0.01" value="0" oninput="updateRepairNet()" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
                     </div>
                 </div>
+                <div id="repair-net-hint" class="hidden text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5"></div>
                 <div>
                     <label class="block text-gray-700 mb-1">الفني المسؤول</label>
                     <input type="text" id="repair-tech" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
@@ -842,7 +847,16 @@
             <div class="p-4 border-t bg-emerald-50 shrink-0 space-y-3">
                 <div class="flex justify-between items-center">
                     <span class="font-bold text-gray-700">الإجمالي:</span>
-                    <span class="text-2xl font-bold text-emerald-700 sensitive-data"><span id="cart-total">0</span> د.أ</span>
+                    <span class="text-xl font-bold text-gray-500 sensitive-data line-through decoration-rose-400 decoration-2"><span id="cart-total">0</span> د.أ</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <label for="cart-discount" class="text-sm font-bold text-gray-600 shrink-0">خصم (د.أ):</label>
+                    <input type="number" id="cart-discount" min="0" step="0.01" value="0" oninput="renderCart()" class="w-28 p-1.5 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none" aria-label="خصم على قيمة البيع">
+                    <span id="cart-discount-note" class="text-[11px] font-bold text-rose-600 hidden"></span>
+                </div>
+                <div class="flex justify-between items-center border-t border-emerald-200 pt-2">
+                    <span class="font-bold text-gray-700">المدفوع بعد الخصم:</span>
+                    <span class="text-2xl font-bold text-emerald-700 sensitive-data"><span id="cart-paid">0</span> د.أ</span>
                 </div>
                 <div class="flex gap-2">
                     <button id="pay-cash-btn" onclick="setCartPayment('cash')" class="flex-1 py-2 rounded-lg text-sm font-bold border-2 transition bg-emerald-600 text-white border-emerald-600">كاش</button>
@@ -1035,6 +1049,7 @@
                 <div class="flex justify-between bg-gray-50 p-3 rounded-lg"><span class="text-gray-600">صيانة آجلة (دين)</span><span class="font-bold text-amber-600 sensitive-data"><span id="zr-credit-repairs">0</span> د.أ</span></div>
                 <div class="flex justify-between bg-rose-50 p-3 rounded-lg"><span class="text-rose-700">مصاريف اليوم</span><span class="font-bold text-rose-700 sensitive-data">- <span id="zr-expenses">0</span> د.أ</span></div>
                 <div class="flex justify-between bg-orange-50 p-3 rounded-lg"><span class="text-orange-700">توريد كاش (مشتريات)</span><span class="font-bold text-orange-700 sensitive-data">- <span id="zr-purchases">0</span> د.أ</span></div>
+                <div class="flex justify-between bg-rose-100 p-3 rounded-lg border border-rose-200"><span class="text-rose-800 font-bold"><i class="fa-solid fa-money-bill-transfer ml-1"></i> إجمالي الصرف من الكاش</span><span class="font-bold text-rose-800 sensitive-data">- <span id="zr-spent">0</span> د.أ</span></div>
                 <div class="flex justify-between bg-indigo-50 p-3 rounded-lg border border-indigo-200"><span class="text-indigo-800 font-bold">صافي الصندوق المتوقع</span><span class="font-bold text-indigo-800 text-lg sensitive-data"><span id="zr-expected">0</span> د.أ</span></div>
                 <div class="pt-2 border-t">
                     <label class="block text-gray-600 mb-1 font-bold">الصندوق الافتتاحي (د.أ)</label>
@@ -1565,6 +1580,8 @@
             document.getElementById('zr-credit-repairs').textContent = z.creditRepairs.toFixed(2);
             document.getElementById('zr-expenses').textContent = z.totalExp.toFixed(2);
             document.getElementById('zr-purchases').textContent = z.cashPurchases.toFixed(2);
+            const spentEl = document.getElementById('zr-spent');
+            if (spentEl) spentEl.textContent = (z.totalExp + z.cashPurchases).toFixed(2);
             document.getElementById('zr-opening').value = safeParse('power_drawer_' + z.todayStr, 0);
             document.getElementById('zr-counted').value = '';
             document.getElementById('zr-diff-row').classList.add('hidden');
@@ -1621,6 +1638,7 @@
                     ${row('صيانة آجلة (دين)', z.creditRepairs.toFixed(2) + ' د.أ')}
                     ${row('إجمالي المصاريف', '-' + z.totalExp.toFixed(2) + ' د.أ', 'style="color:red;"')}
                     ${row('توريد كاش (مشتريات)', '-' + z.cashPurchases.toFixed(2) + ' د.أ', 'style="color:#c2410c;"')}
+                    ${row('إجمالي الصرف من الكاش', '-' + (z.totalExp + z.cashPurchases).toFixed(2) + ' د.أ', 'style="color:#b91c1c; font-weight:bold;"')}
                     <hr style="border-top:1px dashed #000; margin:10px 0;">
                     ${row('صافي الصندوق المتوقع', expected.toFixed(2) + ' د.أ', 'style="font-weight:bold; font-size:16px;"')}
                     ${counted !== null ? row('المبلغ المعدود', counted.toFixed(2) + ' د.أ') : ''}
@@ -2100,25 +2118,27 @@
             const salesCash = sales.filter(s => s.payment !== 'credit').reduce((s, x) => s + (Number(x.total) || 0), 0);
             const salesCredit = sales.filter(s => s.payment === 'credit').reduce((s, x) => s + (Number(x.total) || 0), 0);
             const purchasesTotal = purchases.reduce((s, p) => s + (Number(p.total) || 0), 0);
+            const purchasesCash = purchases.filter(p => p.payment !== 'credit').reduce((s, p) => s + (Number(p.total) || 0), 0);
             const expensesTotal = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
             const newDebtsTotal = newDebts.reduce((s, d) => s + (Number(d.amount) || 0), 0);
             const cashIn = deliveredCash + salesCash;
-            const net = cashIn - purchasesTotal - expensesTotal;
+            const cashOut = purchasesCash + expensesTotal;      // ما خرج فعليًا من الصندوق اليوم
+            const net = cashIn - cashOut;
 
-            const section = (title, icon, color, rows, empty) => `
+            const section = (title, icon, color, rows, empty, footer) => `
                 <div class="bg-white border rounded-lg overflow-hidden">
                     <div class="${color} px-3 py-2 flex justify-between items-center">
                         <span class="font-bold text-sm"><i class="fa-solid ${icon} ml-1"></i> ${title}</span>
                         <span class="text-xs font-bold">${rows.length ? rows.length + ' عملية' : ''}</span>
                     </div>
-                    ${rows.length ? `<ul class="divide-y divide-gray-100">${rows.join('')}</ul>` : `<div class="p-3 text-xs text-gray-400 text-center">${empty}</div>`}
+                    ${rows.length ? `<ul class="divide-y divide-gray-100">${rows.join('')}${footer || ''}</ul>` : `<div class="p-3 text-xs text-gray-400 text-center">${empty}</div>`}
                 </div>`;
 
             const deliveredRows = delivered.map(r => `
                 <li class="p-2.5 flex justify-between items-center gap-2 text-sm">
                     <div class="min-w-0">
                         <div class="font-bold text-gray-800 truncate">${esc(r.device)} — ${esc(r.customerName)}${r.clientType === 'shop' ? ' <span class="text-[9px] bg-amber-100 text-amber-700 px-1 rounded">محل</span>' : ''}</div>
-                        <div class="text-[11px] text-gray-400">${esc(r.tech || 'بدون فني')} • ${esc(r.issue || '')}</div>
+                        <div class="text-[11px] text-gray-400">${esc(r.tech || 'بدون فني')} • ${esc(r.issue || '')}${Number(r.discount) > 0 ? ` <span class="text-rose-500 font-bold">• خصم ${Number(r.discount).toFixed(2)}</span>` : ''}</div>
                     </div>
                     <div class="text-left shrink-0">
                         <div class="font-bold ${r.payment === 'credit' ? 'text-amber-600' : 'text-emerald-600'}">${Number(r.price || 0).toFixed(2)} د.أ</div>
@@ -2139,7 +2159,7 @@
                 <li class="p-2.5 flex justify-between items-center gap-2 text-sm">
                     <div class="min-w-0">
                         <div class="font-bold text-gray-800 truncate">${(s.items || []).map(i => esc(i.name) + '×' + i.qty).join('، ') || 'بيع'}</div>
-                        <div class="text-[11px] text-gray-400">${esc(s.customer || 'زبون نقدي')}</div>
+                        <div class="text-[11px] text-gray-400">${esc(s.customer || 'زبون نقدي')}${Number(s.discount) > 0 ? ` <span class="text-rose-500 font-bold">• خصم ${Number(s.discount).toFixed(2)}</span>` : ''}</div>
                     </div>
                     <div class="text-left shrink-0">
                         <div class="font-bold ${s.payment === 'credit' ? 'text-amber-600' : 'text-emerald-600'}">${Number(s.total || 0).toFixed(2)} د.أ</div>
@@ -2156,9 +2176,24 @@
 
             const expenseRows = expenses.map(e => `
                 <li class="p-2.5 flex justify-between items-center gap-2 text-sm">
-                    <div class="min-w-0"><div class="font-bold text-gray-800 truncate">${esc(e.desc || 'مصروف')}</div></div>
-                    <span class="font-bold text-rose-600 shrink-0">${Number(e.amount || 0).toFixed(2)} د.أ</span>
+                    <div class="min-w-0"><div class="font-bold text-gray-800 truncate">${esc(e.desc || 'مصروف')}</div>
+                    <div class="text-[11px] text-gray-400">مصروف</div></div>
+                    <span class="font-bold text-rose-600 shrink-0">- ${Number(e.amount || 0).toFixed(2)} د.أ</span>
                 </li>`);
+
+            // تفصيل الصرف الفعلي من الكاش: المصاريف + التوريد الكاش فقط (الآجل لا يخرج من الصندوق)
+            const cashPurchaseRows = purchases.filter(p => p.payment !== 'credit').map(p => `
+                <li class="p-2.5 flex justify-between items-center gap-2 text-sm">
+                    <div class="min-w-0"><div class="font-bold text-gray-800 truncate">${esc(p.itemName || 'توريد')} × ${p.qty}</div>
+                    <div class="text-[11px] text-gray-400">توريد كاش${p.supplier ? ' • ' + esc(p.supplier) : ''}</div></div>
+                    <span class="font-bold text-rose-600 shrink-0">- ${Number(p.total || 0).toFixed(2)} د.أ</span>
+                </li>`);
+            const cashOutRows = [...expenseRows, ...cashPurchaseRows];
+            const cashOutFooter = cashOutRows.length ? `
+                <li class="p-2.5 flex justify-between items-center text-sm font-bold bg-rose-50 text-rose-800">
+                    <span><i class="fa-solid fa-coins ml-1"></i> إجمالي ما صُرف من الكاش اليوم</span>
+                    <span class="sensitive-data">- ${cashOut.toFixed(2)} د.أ</span>
+                </li>` : '';
 
             const debtRows = newDebts.map(d => `
                 <li class="p-2.5 flex justify-between items-center gap-2 text-sm">
@@ -2178,14 +2213,15 @@
                         <p class="font-bold text-amber-700 text-lg sensitive-data">${(deliveredCredit + salesCredit).toFixed(2)}</p>
                     </div>
                     <div class="bg-rose-50 border border-rose-200 rounded-lg p-3 text-center">
-                        <p class="text-[11px] text-rose-700 font-bold mb-1">خارج اليوم</p>
-                        <p class="font-bold text-rose-700 text-lg sensitive-data">${(purchasesTotal + expensesTotal).toFixed(2)}</p>
+                        <p class="text-[11px] text-rose-700 font-bold mb-1">صرف اليوم (كاش)</p>
+                        <p class="font-bold text-rose-700 text-lg sensitive-data">${cashOut.toFixed(2)}</p>
                     </div>
                     <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
                         <p class="text-[11px] text-blue-700 font-bold mb-1">صافي الحركة</p>
                         <p class="font-bold text-lg sensitive-data ${net >= 0 ? 'text-blue-700' : 'text-red-600'}">${net.toFixed(2)}</p>
                     </div>
                 </div>
+                ${section('تفصيل الصرف من الكاش اليوم', 'fa-money-bill-transfer', 'bg-rose-100 text-rose-900', cashOutRows, 'لا صرف من الكاش اليوم — الصندوق كما هو', cashOutFooter)}
                 ${section('صيانة سُلّمت اليوم', 'fa-screwdriver-wrench', 'bg-blue-50 text-blue-800', deliveredRows, 'لا صيانات مسلّمة اليوم')}
                 ${section('أجهزة استُلمت اليوم', 'fa-inbox', 'bg-indigo-50 text-indigo-800', receivedRows, 'لا أجهزة مستلمة اليوم')}
                 ${section('مبيعات اليوم', 'fa-cart-shopping', 'bg-purple-50 text-purple-800', salesRows, 'لا مبيعات اليوم')}
@@ -2969,7 +3005,18 @@
                 </li>
             `}).join('');
             }
+            // الخصم: يُخصم من الإجمالي قبل الدفع (بحد أقصى = الإجمالي)
+            const discRaw = Number(document.getElementById('cart-discount') ? document.getElementById('cart-discount').value : 0) || 0;
+            const disc = Math.min(Math.max(discRaw, 0), total);
+            const paid = total - disc;
             document.getElementById('cart-total').innerText = total.toFixed(2);
+            const paidEl = document.getElementById('cart-paid');
+            if (paidEl) paidEl.innerText = paid.toFixed(2);
+            const note = document.getElementById('cart-discount-note');
+            if (note) {
+                if (disc > 0) { note.classList.remove('hidden'); note.textContent = '− خصم ' + disc.toFixed(2) + ' د.أ'; }
+                else note.classList.add('hidden');
+            }
         }
 
         // Search inventory by name inside POS
@@ -3044,11 +3091,18 @@
                 items.push({ name: c.name, qty: c.cartQty, price: c.price, barcode: c.barcode || '' });
             });
 
+            // الخصم: الإجمالي قبل الخصم − الخصم = المدفوع فعليًا (وهو ما يُحفظ total)
+            const discRaw = Number(document.getElementById('cart-discount') ? document.getElementById('cart-discount').value : 0) || 0;
+            const discount = Math.min(Math.max(discRaw, 0), totalRev);
+            const netRev = totalRev - discount;
+
             const sale = {
                 id: Date.now().toString(),
                 date: getTodayStr(),
                 items: items,
-                total: totalRev,
+                total: netRev,
+                gross: totalRev,
+                discount: discount,
                 cost: totalCost,
                 payment: cartPayment,
                 customer: cartPayment === 'credit' ? customerName : ''
@@ -3062,7 +3116,7 @@
                 window.globalDebts.push({
                     id: 'd' + sale.id,
                     name: customerName,
-                    amount: totalRev,
+                    amount: netRev,
                     date: getTodayStr(),
                     phone: match ? match.phone : '',
                     saleId: sale.id
@@ -3079,6 +3133,8 @@
             renderCart();
             setCartPayment('cash');
             document.getElementById('cart-customer-name').value = '';
+            const discInput = document.getElementById('cart-discount');
+            if (discInput) discInput.value = '0';
             renderInventory(); renderDebts(); renderSales(); renderCustomers(); updateDashboardStats();
             closeModal('modal-cart');
             showToast(wasCredit ? 'تمت المحاسبة (آجل) — سُجّلت ذمة للزبون' : 'تمت المحاسبة بنجاح', 'success');
@@ -3105,8 +3161,15 @@
                         <tbody>${rows}</tbody>
                     </table>
                     <hr style="border-top:1px dashed #000; margin:8px 0;">
+                    ${Number(s.discount) > 0 ? `
+                    <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+                        <span>الإجمالي قبل الخصم:</span> <span>${Number(s.gross || s.total).toFixed(2)} د.أ</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px; color:#e11d48;">
+                        <span>الخصم:</span> <span>- ${Number(s.discount).toFixed(2)} د.أ</span>
+                    </div>` : ''}
                     <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:16px; margin-bottom:5px;">
-                        <span>الإجمالي:</span> <span>${s.total.toFixed(2)} د.أ</span>
+                        <span>${Number(s.discount) > 0 ? 'المدفوع:' : 'الإجمالي:'}</span> <span>${s.total.toFixed(2)} د.أ</span>
                     </div>
                     <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:5px;">
                         <span>طريقة الدفع:</span> <span>${s.payment === 'credit' ? 'آجل (دين)' : 'كاش'}</span>
@@ -3132,6 +3195,7 @@
                     </div>
                     <div class="flex items-center gap-3 shrink-0">
                         <span class="text-xs font-bold px-2 py-0.5 rounded-full ${s.payment === 'credit' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}">${s.payment === 'credit' ? 'آجل' : 'كاش'}</span>
+                        ${Number(s.discount) > 0 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700" title="الإجمالي قبل الخصم: ${Number(s.gross || s.total).toFixed(2)} د.أ">خصم ${Number(s.discount).toFixed(2)}</span>` : ''}
                         <span class="font-bold text-emerald-700 sensitive-data">${s.total.toFixed(2)} د.أ</span>
                         <button onclick="printSalesInvoice('${s.id}')" class="text-gray-400 hover:text-gray-700" title="طباعة الفاتورة" aria-label="طباعة فاتورة"><i class="fa-solid fa-print"></i></button>
                     </div>
@@ -3140,7 +3204,7 @@
         }
 
         // --- Repairs Logic ---
-        const REPAIR_FIELDS = ['repair-customer','repair-phone','repair-device','repair-imei','repair-issue','repair-cost','repair-price','repair-tech'];
+        const REPAIR_FIELDS = ['repair-customer','repair-phone','repair-device','repair-imei','repair-issue','repair-cost','repair-price','repair-discount','repair-tech'];
 
         function openRepairModal(id = null) {
             const idInput = document.getElementById('repair-id');
@@ -3156,7 +3220,8 @@
                 document.getElementById('repair-imei').value = r.imei || '';
                 document.getElementById('repair-issue').value = r.issue || '';
                 document.getElementById('repair-cost').value = r.cost ?? '';
-                document.getElementById('repair-price').value = r.price ?? '';
+                document.getElementById('repair-price').value = r.grossPrice ?? r.price ?? '';
+                document.getElementById('repair-discount').value = r.discount || 0;
                 document.getElementById('repair-tech').value = r.tech || '';
                 document.getElementById('repair-payment').value = r.payment || 'cash';
                 document.getElementById('repair-delivery-date').value = r.deliveryDate || '';
@@ -3164,11 +3229,13 @@
                 setRepairClientType(r.clientType === 'shop' ? 'shop' : 'customer', r.customerName);
             } else {
                 REPAIR_FIELDS.forEach(f => document.getElementById(f).value = '');
+                document.getElementById('repair-discount').value = '0';
                 document.getElementById('repair-payment').value = 'cash';
                 document.getElementById('repair-delivery-date').value = '';
                 draftRepairPhotos = [];
                 setRepairClientType('customer');
             }
+            updateRepairNet();
             renderPhotoDraft();
             openModal('modal-repair');
             setTimeout(() => document.getElementById('repair-customer').focus(), 100);
@@ -3237,6 +3304,19 @@
             if (exist) { if (phone && !exist.phone) exist.phone = phone; return; }
             window.globalShops.push({ id: Date.now().toString() + Math.random().toString(36).slice(2, 5), name: name, phone: phone || '' });
         }
+        function updateRepairNet() {
+            const hint = document.getElementById('repair-net-hint');
+            if (!hint) return;
+            const price = Number(document.getElementById('repair-price').value) || 0;
+            const disc = Number(document.getElementById('repair-discount').value) || 0;
+            if (disc > 0 && price > 0) {
+                hint.classList.remove('hidden');
+                hint.innerHTML = '<i class="fa-solid fa-tags ml-1"></i> المدفوع بعد الخصم: <b>' + Math.max(price - disc, 0).toFixed(2) + ' د.أ</b> — الخصم ' + disc.toFixed(2) + ' د.أ';
+            } else {
+                hint.classList.add('hidden');
+            }
+        }
+
         function saveRepair() {
             const id = document.getElementById('repair-id').value;
             const existing = id ? window.globalRepairs.find(r => r.id === id) : null;
@@ -3263,6 +3343,10 @@
             // Auto-set delivery date when marked as delivered
             if (status === 'تم التسليم' && !deliveryDate) deliveryDate = getTodayStr();
 
+            // الخصم: السعر المدخل هو الأصلي، والمدفوع فعليًا = السعر − الخصم
+            const priceGross = Number(document.getElementById('repair-price').value) || 0;
+            const discount = Math.min(Math.max(Number(document.getElementById('repair-discount').value) || 0, 0), priceGross);
+
             const item = {
                 ...(existing || {}),
                 id: id || Date.now().toString(),
@@ -3271,7 +3355,9 @@
                 imei: document.getElementById('repair-imei').value.trim(),
                 issue,
                 cost: Number(document.getElementById('repair-cost').value) || 0,
-                price: Number(document.getElementById('repair-price').value) || 0,
+                price: priceGross - discount,
+                grossPrice: priceGross,
+                discount: discount,
                 tech: document.getElementById('repair-tech').value.trim(),
                 payment: document.getElementById('repair-payment').value || 'cash',
                 status,
@@ -3347,7 +3433,10 @@
                         <tr><td style="padding: 10px; background: #f9f9f9; font-weight:bold;">رقم IMEI</td><td style="padding: 10px;">${esc(r.imei || '-')}</td></tr>
                         <tr><td style="padding: 10px; background: #f9f9f9; font-weight:bold;">العطل / المشكلة</td><td style="padding: 10px;">${esc(r.issue)}</td></tr>
                         <tr><td style="padding: 10px; background: #f9f9f9; font-weight:bold;">تاريخ الاستلام</td><td style="padding: 10px;">${esc(r.date)}</td></tr>
-                        <tr><td style="padding: 10px; background: #f9f9f9; font-weight:bold;">السعر المتفق عليه</td><td style="padding: 10px; font-size: 18px; font-weight: bold;">${r.price} د.أ</td></tr>
+                        <tr><td style="padding: 10px; background: #f9f9f9; font-weight:bold;">السعر المتفق عليه</td><td style="padding: 10px; font-size: 18px; font-weight: bold;">${Number(r.grossPrice ?? r.price)} د.أ</td></tr>
+                        ${Number(r.discount) > 0 ? `
+                        <tr><td style="padding: 10px; background: #fff0f0; font-weight:bold; color:#e11d48;">الخصم الممنوح</td><td style="padding: 10px; font-weight: bold; color:#e11d48;">- ${Number(r.discount).toFixed(2)} د.أ</td></tr>
+                        <tr><td style="padding: 10px; background: #f0fdf4; font-weight:bold; color:#15803d;">المدفوع بعد الخصم</td><td style="padding: 10px; font-size: 18px; font-weight: bold; color:#15803d;">${Number(r.price).toFixed(2)} د.أ</td></tr>` : ''}
                         <tr><td style="padding: 10px; background: #f9f9f9; font-weight:bold;">طريقة الدفع</td><td style="padding: 10px;">${r.payment === 'credit' ? 'آجل (دين)' : 'كاش'}</td></tr>
                     </table>
                     <div style="display:flex; justify-content: space-between; margin-top: 40px; text-align: center;">
