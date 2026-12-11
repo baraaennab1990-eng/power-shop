@@ -38,8 +38,10 @@
         @media print {
             body * { visibility: hidden; }
             .print-area, .print-area * { visibility: visible; }
-            .print-area { position: absolute; left: 0; top: 0; width: 100%; }
-            .no-print { display: none !important; }
+            /* إجبار ظهور منطقة الطباعة رغم class hidden (display:none) — وإلا كانت الصفحة تُطبع فارغة */
+            .print-area { display: block !important; position: absolute; left: 0; top: 0; width: 100%; min-height: 0; padding: 0 !important; margin: 0 !important; }
+            /* إخفاء الواجهة نفسها لتفادي صفحات فارغة بعد المحتوى */
+            body > nav, body > main, .no-print { display: none !important; }
             /* Label Print Mode */
             .label-print-mode { width: 50mm !important; margin: 0; padding: 2px !important; font-size: 10px !important; }
             /* Receipt Print Mode */
@@ -294,6 +296,9 @@
                         </button>
                         <button onclick="openInventoryModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl shadow-md transition font-medium text-sm whitespace-nowrap">
                             <i class="fa-solid fa-plus ml-1"></i> صنف جديد
+                        </button>
+                        <button onclick="openStocktake()" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl shadow-md transition font-medium text-sm whitespace-nowrap" title="جرد دوري (يومي/أسبوعي/شهري/سنوي) مع أرشيف">
+                            <i class="fa-solid fa-clipboard-check ml-1"></i> <span class="hidden md:inline">جرد</span>
                         </button>
                         <button onclick="downloadInventoryTemplate()" class="hidden md:inline-flex bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-2 rounded-xl transition font-medium text-sm whitespace-nowrap" title="تنزيل ملف Excel جاهز بالعناوين">
                             <i class="fa-solid fa-file-arrow-down ml-1"></i> قالب
@@ -643,7 +648,7 @@
     </main>
 
     <!-- Print Area: A4 Invoice & Labels -->
-    <div id="print-area" class="print-area no-print bg-white p-8 hidden">
+    <div id="print-area" class="print-area bg-white p-8 hidden">
         <div class="text-center border-b-2 border-gray-800 pb-4 mb-6">
             <h1 class="text-4xl font-bold text-gray-900 tracking-wide mb-2">الخروبة</h1>
             <h2 class="text-xl font-bold text-gray-700">لصيانة وبيع الأجهزة الخلوية والإكسسوارات</h2>
@@ -952,6 +957,69 @@
         </div>
     </div>
 
+    <!-- Modal: Periodic Stocktake + Archive -->
+    <div id="modal-stocktake" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-teal-700 p-4 flex justify-between items-center text-white shrink-0">
+                <h3 class="font-bold"><i class="fa-solid fa-clipboard-check ml-2"></i> الجرد الدوري والأرشيف</h3>
+                <button onclick="closeModal('modal-stocktake')" class="text-white/80 hover:text-white" aria-label="إغلاق"><i class="fa-solid fa-times text-xl"></i></button>
+            </div>
+            <div class="flex border-b shrink-0 bg-gray-50">
+                <button id="st-tab-new" onclick="stocktakeTab('new')" class="flex-1 py-2.5 text-sm font-bold bg-white text-teal-700 border-b-2 border-teal-600"><i class="fa-solid fa-pen-to-square ml-1"></i> جرد جديد</button>
+                <button id="st-tab-archive" onclick="stocktakeTab('archive')" class="flex-1 py-2.5 text-sm font-bold text-gray-500 border-b-2 border-transparent hover:text-gray-700">الأرشيف (<span id="st-archive-count">0</span>)</button>
+            </div>
+
+            <!-- New Stocktake View -->
+            <div id="st-view-new" class="p-4 overflow-y-auto flex-1 space-y-3 text-sm">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-gray-600 font-bold text-xs shrink-0">دورية الجرد:</span>
+                    <div class="flex gap-1.5" id="st-type-group">
+                        <button data-t="daily" onclick="setStocktakeType('daily')" class="px-3 py-1.5 rounded-lg text-xs font-bold border-2 transition bg-white border-gray-200 text-gray-600 hover:border-teal-400"><i class="fa-solid fa-sun ml-1"></i> يومي</button>
+                        <button data-t="weekly" onclick="setStocktakeType('weekly')" class="px-3 py-1.5 rounded-lg text-xs font-bold border-2 transition bg-white border-gray-200 text-gray-600 hover:border-teal-400"><i class="fa-solid fa-calendar-week ml-1"></i> أسبوعي</button>
+                        <button data-t="monthly" onclick="setStocktakeType('monthly')" class="px-3 py-1.5 rounded-lg text-xs font-bold border-2 transition bg-white border-gray-200 text-gray-600 hover:border-teal-400"><i class="fa-solid fa-calendar ml-1"></i> شهري</button>
+                        <button data-t="yearly" onclick="setStocktakeType('yearly')" class="px-3 py-1.5 rounded-lg text-xs font-bold border-2 transition bg-white border-gray-200 text-gray-600 hover:border-teal-400"><i class="fa-solid fa-calendar-days ml-1"></i> سنوي</button>
+                    </div>
+                </div>
+                <div id="st-last-info" class="text-[11px] text-gray-600 bg-gray-50 border border-gray-100 rounded-lg px-3 py-2"></div>
+                <div class="flex gap-2 items-center flex-wrap">
+                    <input type="text" id="st-search" oninput="renderStocktakeTable()" placeholder="بحث في الأصناف..." class="flex-1 min-w-[160px] p-2 border rounded-lg text-xs focus:ring-2 focus:ring-teal-500 outline-none">
+                    <label class="text-xs flex items-center gap-1.5 bg-teal-50 border border-teal-100 px-2 py-1.5 rounded-lg cursor-pointer shrink-0">
+                        <input type="checkbox" id="st-apply" checked class="accent-teal-600"> تطبيق الفروقات على المخزون
+                    </label>
+                </div>
+                <div class="border rounded-lg overflow-hidden max-h-[42vh] overflow-y-auto">
+                    <table class="w-full text-right text-xs">
+                        <thead class="bg-gray-50 text-gray-600 sticky top-0">
+                            <tr>
+                                <th class="p-2 font-medium">الصنف</th>
+                                <th class="p-2 font-medium text-center">بالنظام</th>
+                                <th class="p-2 font-medium text-center">المعدود</th>
+                                <th class="p-2 font-medium text-center">الفرق</th>
+                            </tr>
+                        </thead>
+                        <tbody id="st-table" class="divide-y divide-gray-100"><!-- Populated via JS --></tbody>
+                    </table>
+                </div>
+                <div id="st-summary" class="text-xs font-bold bg-teal-50 border border-teal-100 text-teal-800 rounded-lg px-3 py-2"></div>
+            </div>
+
+            <!-- Archive View -->
+            <div id="st-view-archive" class="hidden p-4 overflow-y-auto flex-1">
+                <ul id="st-archive-list" class="space-y-2"><!-- Populated via JS --></ul>
+            </div>
+
+            <!-- Archive Detail View -->
+            <div id="st-view-detail" class="hidden p-4 overflow-y-auto flex-1">
+                <div id="st-detail-body"><!-- Populated via JS --></div>
+            </div>
+
+            <div class="p-4 border-t bg-gray-50 flex gap-3 shrink-0" id="st-footer">
+                <button onclick="saveStocktake()" id="st-save-btn" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white py-2 rounded-lg font-bold transition"><i class="fa-solid fa-floppy-disk ml-1"></i> حفظ الجرد في الأرشيف</button>
+                <button onclick="closeModal('modal-stocktake')" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal: Z-Report / Cash Drawer -->
     <div id="modal-zreport" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]">
@@ -1118,6 +1186,7 @@
         window.globalSales = [];
         window.globalPurchases = [];
         window.globalShops = [];
+        window.globalStocktakes = [];
         
         let html5QrcodeScanner = null;
         let scannerTargetInput = '';
@@ -1161,8 +1230,8 @@
         // ===== حماية البيانات عند تحديث التطبيق =====
         // القاعدة الثابتة: أسماء مفاتيح التخزين لا تتغيّر أبدًا → بياناتك تبقى كما هي بعد أي تحديث.
         // ومع كل تحديث: نسخة احتياطية تلقائية كاملة قبل تشغيل النسخة الجديدة.
-        const APP_VERSION = 4;
-        const DATA_KEYS = ['power_repairs', 'power_inventory', 'power_finances', 'power_debts', 'power_todos', 'power_sales', 'power_purchases', 'power_shops'];
+        const APP_VERSION = 5;
+        const DATA_KEYS = ['power_repairs', 'power_inventory', 'power_finances', 'power_debts', 'power_todos', 'power_sales', 'power_purchases', 'power_shops', 'power_stocktakes'];
         function checkAppUpdate() {
             let stored = null;
             try { stored = localStorage.getItem('power_app_version'); } catch (e) {}
@@ -1371,7 +1440,8 @@
                 todos: window.globalTodos,
                 sales: window.globalSales,
                 purchases: window.globalPurchases,
-                shops: window.globalShops || []
+                shops: window.globalShops || [],
+                stocktakes: window.globalStocktakes || []
             }, null, 2));
             const anchor = document.createElement('a');
             anchor.setAttribute("href", dataStr);
@@ -1392,7 +1462,7 @@
                 try {
                     const data = JSON.parse(ev.target.result);
                     if (!data || typeof data !== 'object') throw new Error('invalid');
-                    const hasAny = ['repairs','inventory','finances','debts','todos','sales','purchases','shops'].some(k => Array.isArray(data[k]));
+                    const hasAny = ['repairs','inventory','finances','debts','todos','sales','purchases','shops','stocktakes'].some(k => Array.isArray(data[k]));
                     if (!hasAny) { showToast('الملف لا يحتوي بيانات معروفة', 'error'); return; }
                     if (!confirm('سيتم استبدال جميع البيانات الحالية بمحتوى الملف. هل أنت متأكد؟')) { e.target.value=''; return; }
                     window.globalRepairs = Array.isArray(data.repairs) ? data.repairs : [];
@@ -1403,6 +1473,7 @@
                     window.globalSales = Array.isArray(data.sales) ? data.sales : [];
                     window.globalPurchases = Array.isArray(data.purchases) ? data.purchases : [];
                     window.globalShops = Array.isArray(data.shops) ? data.shops : (window.globalShops || []);
+                    window.globalStocktakes = Array.isArray(data.stocktakes) ? data.stocktakes : [];
                     syncRepairDebts();
                     saveToLocal();
                     renderAll();
@@ -1574,7 +1645,7 @@
         };
 
         const SYNC = {
-            types: ['repairs', 'inventory', 'finances', 'debts', 'todos', 'sales', 'purchases', 'shops'],
+            types: ['repairs', 'inventory', 'finances', 'debts', 'todos', 'sales', 'purchases', 'shops', 'stocktakes'],
             user: null, db: null, unsub: null,
             ready: false, applying: false, pushing: false,
             timer: null,
@@ -2148,6 +2219,19 @@
             const openTodos = window.globalTodos.filter(t => !t.done);
             if (openTodos.length >= 5) items.push({ icon: 'fa-list-check', color: 'text-yellow-600 bg-yellow-50', text: `${openTodos.length} مهمة معلّقة في قائمة المهام`, tab: 'dashboard' });
 
+            // مواعيد الجرد الدوري المستحق (للأنواع التي سبق جردها فقط)
+            const dueStocktakes = [];
+            Object.keys(STOCKTAKE_TYPES).forEach(t => {
+                const last = [...(window.globalStocktakes || [])].filter(s => s.type === t).sort((a, b) => (b.ts || 0) - (a.ts || 0))[0];
+                if (!last) return;
+                if (daysBetween(last.date, getTodayStr()) >= STOCKTAKE_TYPES[t].days) dueStocktakes.push({ t: t, last: last });
+            });
+            dueStocktakes.slice(0, 2).forEach(d => items.push({
+                icon: 'fa-clipboard-check', color: 'text-teal-600 bg-teal-50',
+                text: `حان وقت الجرد <b>${STOCKTAKE_TYPES[d.t].label}</b> — آخر جرد ${d.last.date}`,
+                tab: 'inventory', filter: 'stocktake'
+            }));
+
             if (!items.length) { box.classList.add('hidden'); list.innerHTML = ''; return; }
             box.classList.remove('hidden');
             total.textContent = items.length;
@@ -2162,6 +2246,7 @@
         }
         function goToAlert(tab, filter, low) {
             switchTab(tab);
+            if (filter === 'stocktake') { openStocktake(); return; }   // يفتح نافذة الجرد مباشرة
             if (tab === 'repairs' && filter && filter !== 'all') setRepairFilter(filter);
             if (tab === 'inventory' && low) filterLowStock();
         }
@@ -2533,6 +2618,226 @@
             XLSX.utils.book_append_sheet(wb, ws, 'أصناف');
             XLSX.writeFile(wb, 'قالب-المستودع.xlsx');
             showToast('تم تنزيل القالب — عدّل عليه ثم ارفعه من «استيراد Excel»', 'success');
+        }
+
+        // ===== الجرد الدوري (يومي/أسبوعي/شهري/سنوي) + الأرشيف =====
+        const STOCKTAKE_TYPES = {
+            daily:   { label: 'يومي',   days: 1,   icon: 'fa-sun' },
+            weekly:  { label: 'أسبوعي', days: 7,   icon: 'fa-calendar-week' },
+            monthly: { label: 'شهري',   days: 30,  icon: 'fa-calendar' },
+            yearly:  { label: 'سنوي',   days: 365, icon: 'fa-calendar-days' }
+        };
+        let stocktakeType = 'monthly';
+        let stocktakeRows = [];   // لقطة الجرد: {id, name, barcode, system, counted, cost, price}
+
+        function openStocktake() {
+            const all = window.globalStocktakes || [];
+            stocktakeType = all.length ? (all[all.length - 1].type || 'monthly') : 'monthly';
+            stocktakeTab('new');
+            setStocktakeType(stocktakeType);
+            openModal('modal-stocktake');
+        }
+        function stocktakeTab(tab) {
+            const isNew = tab === 'new', isArc = tab === 'archive';
+            document.getElementById('st-view-new').classList.toggle('hidden', !isNew);
+            document.getElementById('st-view-archive').classList.toggle('hidden', !isArc);
+            document.getElementById('st-view-detail').classList.add('hidden');
+            document.getElementById('st-footer').classList.toggle('hidden', !isNew);
+            const tn = document.getElementById('st-tab-new'), ta = document.getElementById('st-tab-archive');
+            tn.className = 'flex-1 py-2.5 text-sm font-bold border-b-2 ' + (isNew ? 'bg-white text-teal-700 border-teal-600' : 'text-gray-500 border-transparent hover:text-gray-700');
+            ta.className = 'flex-1 py-2.5 text-sm font-bold border-b-2 ' + (isArc ? 'bg-white text-teal-700 border-teal-600' : 'text-gray-500 border-transparent hover:text-gray-700');
+            document.getElementById('st-archive-count').textContent = (window.globalStocktakes || []).length;
+            if (isNew) renderStocktakeTable();
+            if (isArc) renderStocktakeArchive();
+        }
+        function setStocktakeType(t) {
+            if (!STOCKTAKE_TYPES[t]) t = 'monthly';
+            stocktakeType = t;
+            document.querySelectorAll('#st-type-group button').forEach(b => {
+                const on = b.dataset.t === t;
+                b.className = 'px-3 py-1.5 rounded-lg text-xs font-bold border-2 transition ' + (on ? 'bg-teal-600 border-teal-600 text-white' : 'bg-white border-gray-200 text-gray-600 hover:border-teal-400');
+            });
+            const last = [...(window.globalStocktakes || [])].filter(s => s.type === t).sort((a, b) => (b.ts || 0) - (a.ts || 0))[0];
+            const el = document.getElementById('st-last-info');
+            if (el) el.innerHTML = last
+                ? `<i class="fa-solid fa-clock ml-1"></i> آخر جرد ${STOCKTAKE_TYPES[t].label}: <b>${esc(last.date)}</b> — ${last.diffCount ? '<b class="text-red-600">' + last.diffCount + ' فروقات</b>' : 'بدون فروقات'} (من أصل ${last.totalItems} صنف).`
+                : `<i class="fa-solid fa-circle-info ml-1"></i> لا يوجد جرد ${STOCKTAKE_TYPES[t].label} بعد — هذا أول جرد لك بهذا الدورية.`;
+            stocktakeInitRows();
+            renderStocktakeTable();
+        }
+        function stocktakeInitRows() {
+            stocktakeRows = window.globalInventory.map(i => ({
+                id: i.id, name: i.name, barcode: i.barcode || '',
+                system: Number(i.quantity) || 0,
+                counted: Number(i.quantity) || 0,
+                cost: Number(i.cost) || 0, price: Number(i.price) || 0
+            }));
+        }
+        function renderStocktakeTable() {
+            const tbody = document.getElementById('st-table');
+            if (!tbody) return;
+            const q = (document.getElementById('st-search')?.value || '').trim().toLowerCase();
+            const rows = stocktakeRows.filter(r => !q || (r.name || '').toLowerCase().includes(q) || (r.barcode || '').includes(q));
+            if (!rows.length) {
+                tbody.innerHTML = `<tr><td colspan="4" class="p-6 text-center text-gray-400">${stocktakeRows.length ? 'لا نتائج بحث' : 'المستودع فارغ — أضف أصنافك أولًا'}</td></tr>`;
+                recalcStocktake();
+                return;
+            }
+            tbody.innerHTML = rows.map(r => {
+                const diff = (Number(r.counted) || 0) - r.system;
+                const cls = diff === 0 ? 'bg-gray-50 text-gray-400' : (diff > 0 ? 'bg-emerald-50 text-emerald-700 font-bold' : 'bg-red-50 text-red-600 font-bold');
+                return `
+                <tr data-rid="${esc(r.id)}">
+                    <td class="p-2">
+                        <div class="font-bold text-gray-800 truncate max-w-[180px]">${esc(r.name)}</div>
+                        ${r.barcode ? `<div class="text-[10px] text-gray-400" dir="ltr">${esc(r.barcode)}</div>` : ''}
+                    </td>
+                    <td class="p-2 text-center font-bold text-gray-600">${r.system}</td>
+                    <td class="p-2 text-center">
+                        <input type="number" min="0" value="${r.counted}" onchange="stChange('${r.id}', this.value)" class="w-16 p-1.5 text-center border rounded-lg text-xs focus:ring-2 focus:ring-teal-500 outline-none">
+                    </td>
+                    <td class="p-2 text-center"><span class="px-1.5 py-0.5 rounded text-[11px] ${cls}">${diff > 0 ? '+' : ''}${diff}</span></td>
+                </tr>`;
+            }).join('');
+            recalcStocktake();
+        }
+        function stChange(id, val) {
+            const r = stocktakeRows.find(x => x.id === id);
+            if (!r) return;
+            r.counted = (val === '' || val === null || isNaN(Number(val))) ? 0 : Number(val);
+            // تحديث خلية الفرق فقط (بدون إعادة رسم الجدول حتى لا يضيع التركيز)
+            const rowEl = document.querySelector(`#st-table tr[data-rid="${CSS.escape(id)}"]`);
+            if (rowEl) {
+                const diff = r.counted - r.system;
+                const cell = rowEl.cells[3];
+                if (cell) {
+                    const cls = diff === 0 ? 'bg-gray-50 text-gray-400' : (diff > 0 ? 'bg-emerald-50 text-emerald-700 font-bold' : 'bg-red-50 text-red-600 font-bold');
+                    cell.innerHTML = `<span class="px-1.5 py-0.5 rounded text-[11px] ${cls}">${diff > 0 ? '+' : ''}${diff}</span>`;
+                }
+            }
+            recalcStocktake();
+        }
+        function recalcStocktake() {
+            const el = document.getElementById('st-summary');
+            if (!el) return;
+            let diffs = 0, diffQty = 0, diffValue = 0;
+            stocktakeRows.forEach(r => {
+                const c = Number(r.counted) || 0;
+                if (c !== r.system) { diffs++; diffQty += (c - r.system); diffValue += (c - r.system) * r.cost; }
+            });
+            el.innerHTML = diffs === 0
+                ? `<i class="fa-solid fa-circle-check text-emerald-600 ml-1"></i> ${stocktakeRows.length} صنف — كلها مطابقة للنظام ✅`
+                : `<i class="fa-solid fa-triangle-exclamation text-amber-600 ml-1"></i> ${stocktakeRows.length} صنف — <b class="text-red-600">${diffs} فروقات</b> (صافي ${diffQty > 0 ? '+' : ''}${diffQty} وحدة، قيمة ${diffValue.toFixed(2)} د.أ)`;
+        }
+        function saveStocktake() {
+            if (!stocktakeRows.length) { showToast('المستودع فارغ — لا يوجد ما يُجرَّد', 'error'); return; }
+            const diffs = stocktakeRows
+                .filter(r => (Number(r.counted) || 0) !== r.system)
+                .map(r => ({ id: r.id, name: r.name, barcode: r.barcode, system: r.system, counted: Number(r.counted) || 0, cost: r.cost, price: r.price }));
+            const diffValue = diffs.reduce((s, r) => s + (r.counted - r.system) * r.cost, 0);
+            const rec = {
+                id: Date.now().toString(),
+                type: stocktakeType,
+                date: getTodayStr(),
+                ts: Date.now(),
+                totalItems: stocktakeRows.length,
+                diffCount: diffs.length,
+                diffValue: Number(diffValue.toFixed(3)),
+                items: diffs
+            };
+            window.globalStocktakes.push(rec);
+            const apply = document.getElementById('st-apply').checked;
+            if (apply && diffs.length) {
+                diffs.forEach(d => {
+                    const it = window.globalInventory.find(i => i.id === d.id);
+                    if (it) it.quantity = d.counted;
+                });
+            }
+            saveToLocal();
+            if (apply && diffs.length) showToast(`تم حفظ الجرد ${STOCKTAKE_TYPES[stocktakeType].label} وتطبيق ${diffs.length} فروقات على المخزون`, 'success');
+            else if (diffs.length) showToast(`تم حفظ الجرد — ${diffs.length} فروقات بانتظار مراجعتك (لم تُطبَّق على المخزون)`, 'info');
+            else showToast(`تم حفظ الجرد ${STOCKTAKE_TYPES[stocktakeType].label} — كل الأصناف مطابقة`, 'success');
+            stocktakeTab('archive');
+        }
+        function renderStocktakeArchive() {
+            const list = document.getElementById('st-archive-list');
+            if (!list) return;
+            const sorted = [...(window.globalStocktakes || [])].sort((a, b) => (b.ts || 0) - (a.ts || 0));
+            if (!sorted.length) {
+                list.innerHTML = `<li class="p-8 text-center text-gray-400 text-sm bg-gray-50 rounded-xl border border-dashed">
+                    <i class="fa-solid fa-box-archive text-3xl mb-2 block opacity-50"></i>
+                    لا جرود محفوظة بعد. ابدأ «جرد جديد» وسيُحفظ كل جرد هنا مع تاريخه وفروقاته.</li>`;
+                return;
+            }
+            list.innerHTML = sorted.map(s => {
+                const t = STOCKTAKE_TYPES[s.type] || STOCKTAKE_TYPES.monthly;
+                return `
+                <li class="bg-white border rounded-lg p-3 flex justify-between items-center gap-2 hover:shadow transition">
+                    <div class="min-w-0">
+                        <div class="font-bold text-gray-800 text-sm">
+                            <span class="text-[10px] font-bold bg-teal-100 text-teal-700 px-1.5 py-0.5 rounded ml-1">${t.label}</span>
+                            ${esc(s.date)}
+                            ${(s.ts && (Date.now() - s.ts) < 86400000) ? '<span class="text-[10px] font-bold bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded mr-1">اليوم</span>' : ''}
+                        </div>
+                        <div class="text-[11px] text-gray-500 mt-0.5">${s.totalItems} صنف • ${s.diffCount ? `<b class="text-red-600">${s.diffCount} فروقات</b> (${Number(s.diffValue || 0).toFixed(2)} د.أ)` : '<b class="text-emerald-600">مطابق تام</b>'}</div>
+                    </div>
+                    <div class="flex gap-1.5 shrink-0">
+                        <button onclick="viewStocktake('${s.id}')" class="text-[11px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 px-3 py-1.5 rounded transition">عرض</button>
+                        <button onclick="deleteStocktake('${s.id}')" class="text-[11px] font-bold bg-red-50 hover:bg-red-100 text-red-600 px-2 py-1.5 rounded transition" title="حذف"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </li>`;
+            }).join('');
+        }
+        function viewStocktake(id) {
+            const s = (window.globalStocktakes || []).find(x => x.id === id);
+            if (!s) return;
+            const t = STOCKTAKE_TYPES[s.type] || STOCKTAKE_TYPES.monthly;
+            document.getElementById('st-view-archive').classList.add('hidden');
+            document.getElementById('st-view-detail').classList.remove('hidden');
+            document.getElementById('st-footer').classList.add('hidden');
+            const rows = (s.items || []).map(d => {
+                const diff = d.counted - d.system;
+                return `
+                <tr class="border-b border-gray-50">
+                    <td class="p-2"><div class="font-bold text-gray-800 truncate max-w-[180px]">${esc(d.name)}</div>
+                    ${d.barcode ? `<div class="text-[10px] text-gray-400" dir="ltr">${esc(d.barcode)}</div>` : ''}</td>
+                    <td class="p-2 text-center text-gray-600 font-bold">${d.system}</td>
+                    <td class="p-2 text-center text-gray-800 font-bold">${d.counted}</td>
+                    <td class="p-2 text-center"><span class="px-1.5 py-0.5 rounded text-[11px] ${diff > 0 ? 'bg-emerald-50 text-emerald-700 font-bold' : 'bg-red-50 text-red-600 font-bold'}">${diff > 0 ? '+' : ''}${diff}</span></td>
+                    <td class="p-2 text-center text-gray-600">${((d.counted - d.system) * (d.cost || 0)).toFixed(2)}</td>
+                </tr>`;
+            }).join('');
+            document.getElementById('st-detail-body').innerHTML = `
+                <div class="flex justify-between items-center mb-3">
+                    <div>
+                        <span class="text-[10px] font-bold bg-teal-100 text-teal-700 px-2 py-1 rounded">${t.label}</span>
+                        <span class="font-bold text-gray-800 mr-2">${esc(s.date)}</span>
+                    </div>
+                    <button onclick="stocktakeTab('archive')" class="text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg"><i class="fa-solid fa-arrow-right ml-1"></i> رجوع للأرشيف</button>
+                </div>
+                <div class="grid grid-cols-3 gap-2 mb-3">
+                    <div class="bg-gray-50 rounded-lg p-2 text-center"><div class="text-[10px] text-gray-500">الأصناف</div><div class="font-bold text-gray-800">${s.totalItems}</div></div>
+                    <div class="bg-red-50 rounded-lg p-2 text-center"><div class="text-[10px] text-red-600">الفروقات</div><div class="font-bold text-red-600">${s.diffCount}</div></div>
+                    <div class="bg-amber-50 rounded-lg p-2 text-center"><div class="text-[10px] text-amber-600">قيمة الفرق</div><div class="font-bold text-amber-600">${Number(s.diffValue || 0).toFixed(2)}</div></div>
+                </div>
+                ${s.diffCount ? `
+                <div class="border rounded-lg overflow-hidden max-h-[45vh] overflow-y-auto">
+                    <table class="w-full text-right text-xs">
+                        <thead class="bg-gray-50 text-gray-600 sticky top-0">
+                            <tr><th class="p-2 font-medium">الصنف</th><th class="p-2 font-medium text-center">بالنظام</th><th class="p-2 font-medium text-center">المعدود</th><th class="p-2 font-medium text-center">الفرق</th><th class="p-2 font-medium text-center">قيمة الفرق</th></tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>` : `<div class="p-6 text-center text-emerald-600 bg-emerald-50 rounded-lg text-sm font-bold"><i class="fa-solid fa-circle-check ml-1"></i> كل الأصناف كانت مطابقة للنظام</div>`}
+            `;
+        }
+        function deleteStocktake(id) {
+            if (!confirm('حذف هذا الجرد من الأرشيف؟')) return;
+            window.globalStocktakes = (window.globalStocktakes || []).filter(x => x.id !== id);
+            saveToLocal();
+            renderStocktakeArchive();
+            document.getElementById('st-archive-count').textContent = window.globalStocktakes.length;
+            showToast('تم حذف الجرد', 'success');
         }
         function filterLowStock() {
             isLowStockFilter = true;
@@ -4027,6 +4332,7 @@
                 localStorage.setItem('power_sales', JSON.stringify(window.globalSales));
                 localStorage.setItem('power_purchases', JSON.stringify(window.globalPurchases));
                 localStorage.setItem('power_shops', JSON.stringify(window.globalShops || []));
+                localStorage.setItem('power_stocktakes', JSON.stringify(window.globalStocktakes || []));
             } catch(e) {
                 showToast('تنبيه: تعذر حفظ البيانات (مساحة التخزين ممتلئة؟)', 'error');
             }
@@ -4044,6 +4350,7 @@
             window.globalSales = safeParse('power_sales', []);
             window.globalPurchases = safeParse('power_purchases', []);
             window.globalShops = safeParse('power_shops', []);
+            window.globalStocktakes = safeParse('power_stocktakes', []);
             syncRepairDebts();   // توحيد الديون: آجل الصيانة ينضم لقائمة الذمم الموحّدة
             
             try { pinHash = localStorage.getItem('power_pin') || null; } catch(e) { pinHash = null; }
