@@ -439,7 +439,10 @@
                     <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col h-[400px]">
                         <div class="bg-rose-50 border-b border-rose-100 p-4 flex justify-between items-center shrink-0">
                             <h3 class="font-bold text-rose-800"><i class="fa-solid fa-file-invoice-dollar text-rose-600 ml-2"></i> المصاريف والفواتير</h3>
-                            <button onclick="openModal('modal-expense')" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-sm">+ تسجيل مصروف</button>
+                            <div class="flex gap-1.5">
+                                <button onclick="openExpenseModal('personal')" class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-sm" title="قهوة، بقالة، بنزين... يُخصم من الصندوق مع بيانه">☕ صرف شخصي</button>
+                                <button onclick="openExpenseModal('shop')" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-sm">+ تسجيل مصروف</button>
+                            </div>
                         </div>
                         <div class="p-0 overflow-y-auto flex-1">
                             <ul id="expenses-list" class="divide-y divide-gray-100">
@@ -447,7 +450,7 @@
                             </ul>
                         </div>
                         <div class="bg-gray-50 p-3 text-left border-t border-gray-100 shrink-0">
-                            <p class="text-sm text-gray-600 font-bold">إجمالي مصاريف الشهر: <span id="total-monthly-expenses" class="text-rose-600 sensitive-data">0</span> د.أ</p>
+                            <p class="text-sm text-gray-600 font-bold">إجمالي مصاريف الشهر: <span id="total-monthly-expenses" class="text-rose-600 sensitive-data">0</span> د.أ <span id="total-monthly-personal-note" class="text-[11px] font-bold text-purple-600"></span></p>
                         </div>
                     </div>
 
@@ -485,7 +488,7 @@
                                         <th class="p-2 font-medium">الشهر</th>
                                         <th class="p-2 font-medium">الإيراد</th>
                                         <th class="p-2 font-medium">تكلفة البضاعة</th>
-                                        <th class="p-2 font-medium">المصاريف</th>
+                                        <th class="p-2 font-medium">مصاريف المحل</th>
                                         <th class="p-2 font-medium">الربح الصافي</th>
                                     </tr>
                                 </thead>
@@ -881,8 +884,17 @@
             </div>
             <div class="p-6 space-y-4 text-sm">
                 <div>
-                    <label class="block text-gray-700 mb-1">البيان / الوصف (مثال: فاتورة كهرباء)</label>
+                    <label class="block text-gray-700 mb-1">نوع المصروف</label>
+                    <div class="flex gap-2" id="exp-type-group">
+                        <button type="button" id="exp-type-shop" onclick="setExpenseType('shop')" class="flex-1 py-2 rounded-lg text-xs font-bold border-2 transition">🏪 مصروف المحل</button>
+                        <button type="button" id="exp-type-personal" onclick="setExpenseType('personal')" class="flex-1 py-2 rounded-lg text-xs font-bold border-2 transition">☕ صرف شخصي (صاحب المحل)</button>
+                    </div>
+                    <p class="text-[10px] text-gray-400 mt-1">الشخصي = قهوة/بيت/بنزين... يُخصم من الصندوق ويظهر في البيان باسمه، لكنه لا يُخصم من أرباح المحل.</p>
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-1">البيان / الوصف</label>
                     <input type="text" id="exp-desc" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-rose-500 outline-none">
+                    <div id="exp-presets" class="flex flex-wrap gap-1.5 mt-2"><!-- أزرار سريعة عبر JS --></div>
                 </div>
                 <div>
                     <label class="block text-gray-700 mb-1">المبلغ</label>
@@ -1050,6 +1062,7 @@
                 <div class="flex justify-between bg-rose-50 p-3 rounded-lg"><span class="text-rose-700">مصاريف اليوم</span><span class="font-bold text-rose-700 sensitive-data">- <span id="zr-expenses">0</span> د.أ</span></div>
                 <div class="flex justify-between bg-orange-50 p-3 rounded-lg"><span class="text-orange-700">توريد كاش (مشتريات)</span><span class="font-bold text-orange-700 sensitive-data">- <span id="zr-purchases">0</span> د.أ</span></div>
                 <div class="flex justify-between bg-rose-100 p-3 rounded-lg border border-rose-200"><span class="text-rose-800 font-bold"><i class="fa-solid fa-money-bill-transfer ml-1"></i> إجمالي الصرف من الكاش</span><span class="font-bold text-rose-800 sensitive-data">- <span id="zr-spent">0</span> د.أ</span></div>
+                <div id="zr-personal-row" class="hidden justify-between bg-purple-50 p-3 rounded-lg"><span class="text-purple-700"><i class="fa-solid fa-mug-hot ml-1"></i> منها: صرف شخصي (صاحب المحل)</span><span class="font-bold text-purple-700 sensitive-data"><span id="zr-personal">0</span> د.أ</span></div>
                 <div class="flex justify-between bg-indigo-50 p-3 rounded-lg border border-indigo-200"><span class="text-indigo-800 font-bold">صافي الصندوق المتوقع</span><span class="font-bold text-indigo-800 text-lg sensitive-data"><span id="zr-expected">0</span> د.أ</span></div>
                 <div class="pt-2 border-t">
                     <label class="block text-gray-600 mb-1 font-bold">الصندوق الافتتاحي (د.أ)</label>
@@ -1582,6 +1595,15 @@
             document.getElementById('zr-purchases').textContent = z.cashPurchases.toFixed(2);
             const spentEl = document.getElementById('zr-spent');
             if (spentEl) spentEl.textContent = (z.totalExp + z.cashPurchases).toFixed(2);
+            // الصرف الشخصي (صاحب المحل) ضمن المصاريف — يُبرز منفصلًا للمعلومية
+            const personalToday = window.globalFinances.filter(e => e.date === z.todayStr && e.personal).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+            const perRow = document.getElementById('zr-personal-row');
+            const perEl = document.getElementById('zr-personal');
+            if (perRow && perEl) {
+                perEl.textContent = personalToday.toFixed(2);
+                perRow.classList.toggle('hidden', personalToday <= 0);
+                perRow.classList.toggle('flex', personalToday > 0);
+            }
             document.getElementById('zr-opening').value = safeParse('power_drawer_' + z.todayStr, 0);
             document.getElementById('zr-counted').value = '';
             document.getElementById('zr-diff-row').classList.add('hidden');
@@ -1637,6 +1659,7 @@
                     ${row('صيانة كاش', z.cashRepairs.toFixed(2) + ' د.أ')}
                     ${row('صيانة آجلة (دين)', z.creditRepairs.toFixed(2) + ' د.أ')}
                     ${row('إجمالي المصاريف', '-' + z.totalExp.toFixed(2) + ' د.أ', 'style="color:red;"')}
+                    ${(() => { const per = window.globalFinances.filter(e => e.date === z.todayStr && e.personal).reduce((s, e) => s + (Number(e.amount) || 0), 0); return per > 0 ? row('— منها: صرف شخصي (صاحب المحل)', per.toFixed(2) + ' د.أ', 'style="color:#7c3aed;"') : ''; })()}
                     ${row('توريد كاش (مشتريات)', '-' + z.cashPurchases.toFixed(2) + ' د.أ', 'style="color:#c2410c;"')}
                     ${row('إجمالي الصرف من الكاش', '-' + (z.totalExp + z.cashPurchases).toFixed(2) + ' د.أ', 'style="color:#b91c1c; font-weight:bold;"')}
                     <hr style="border-top:1px dashed #000; margin:10px 0;">
@@ -2177,11 +2200,12 @@
             const expenseRows = expenses.map(e => `
                 <li class="p-2.5 flex justify-between items-center gap-2 text-sm">
                     <div class="min-w-0"><div class="font-bold text-gray-800 truncate">${esc(e.desc || 'مصروف')}</div>
-                    <div class="text-[11px] text-gray-400">مصروف</div></div>
+                    <div class="text-[11px] ${e.personal ? 'text-purple-600 font-bold' : 'text-gray-400'}">${e.personal ? '☕ صرف شخصي (صاحب المحل)' : 'مصروف محل'}</div></div>
                     <span class="font-bold text-rose-600 shrink-0">- ${Number(e.amount || 0).toFixed(2)} د.أ</span>
                 </li>`);
 
             // تفصيل الصرف الفعلي من الكاش: المصاريف + التوريد الكاش فقط (الآجل لا يخرج من الصندوق)
+            const personalOut = expenses.filter(e => e.personal).reduce((s, e) => s + (Number(e.amount) || 0), 0);
             const cashPurchaseRows = purchases.filter(p => p.payment !== 'credit').map(p => `
                 <li class="p-2.5 flex justify-between items-center gap-2 text-sm">
                     <div class="min-w-0"><div class="font-bold text-gray-800 truncate">${esc(p.itemName || 'توريد')} × ${p.qty}</div>
@@ -2190,6 +2214,10 @@
                 </li>`);
             const cashOutRows = [...expenseRows, ...cashPurchaseRows];
             const cashOutFooter = cashOutRows.length ? `
+                ${personalOut > 0 ? `<li class="p-2 flex justify-between items-center text-[11px] font-bold text-purple-700 bg-purple-50">
+                    <span><i class="fa-solid fa-mug-hot ml-1"></i> منها: صرف شخصي (صاحب المحل)</span>
+                    <span class="sensitive-data">- ${personalOut.toFixed(2)} د.أ</span>
+                </li>` : ''}
                 <li class="p-2.5 flex justify-between items-center text-sm font-bold bg-rose-50 text-rose-800">
                     <span><i class="fa-solid fa-coins ml-1"></i> إجمالي ما صُرف من الكاش اليوم</span>
                     <span class="sensitive-data">- ${cashOut.toFixed(2)} د.أ</span>
@@ -2309,7 +2337,8 @@
                 });
                 window.globalFinances.forEach(e => {
                     const dt = new Date(e.date);
-                    if (dt >= start && dt < end) exp += Number(e.amount) || 0;
+                    // الصرف الشخصي لصاحب المحل لا يُخصم من أرباح المحل (لكنه يُخصم من الصندوق)
+                    if (dt >= start && dt < end && !e.personal) exp += Number(e.amount) || 0;
                 });
                 out.push({ label: MONTHS_AR[start.getMonth()], year: start.getFullYear(), rev: rev, cogs: cogs, exp: exp, profit: rev - cogs - exp });
             }
@@ -2338,7 +2367,7 @@
                         labels: data.map(m => m.label),
                         datasets: [
                             { label: 'الربح الصافي', data: data.map(m => m.profit), backgroundColor: 'rgba(16, 185, 129, 0.75)', borderRadius: 4 },
-                            { label: 'المصاريف', data: data.map(m => m.exp), backgroundColor: 'rgba(244, 63, 94, 0.6)', borderRadius: 4 }
+                            { label: 'مصاريف المحل', data: data.map(m => m.exp), backgroundColor: 'rgba(244, 63, 94, 0.6)', borderRadius: 4 }
                         ]
                     },
                     options: {
@@ -2354,7 +2383,7 @@
         }
         function exportMonthlyProfitCSV() {
             const data = computeMonthlyProfit(12);
-            const rows = [['الشهر', 'الإيراد', 'تكلفة البضاعة', 'المصاريف', 'الربح الصافي']];
+            const rows = [['الشهر', 'الإيراد', 'تكلفة البضاعة', 'مصاريف المحل', 'الربح الصافي']];
             data.forEach(m => rows.push([m.label + ' ' + m.year, m.rev.toFixed(2), m.cogs.toFixed(2), m.exp.toFixed(2), m.profit.toFixed(2)]));
             const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
             try {
@@ -3605,13 +3634,45 @@
         }
 
         // --- Finances (Expenses & Debts) ---
+        // --- المصروفات: نوع (محل / شخصي) + أزرار سريعة ---
+        let expenseType = 'shop';
+        const EXP_PRESETS = {
+            personal: ['قهوة', 'بقالة البيت', 'بنزين', 'مواصلات', 'صيانة السيارة', 'صروف عائلي', 'أخرى'],
+            shop: ['كهرباء', 'ماء وإنترنت', 'إيجار', 'رواتب', 'صيانة المحل', 'تغليف', 'أخرى']
+        };
+        function openExpenseModal(type) {
+            document.getElementById('exp-desc').value = '';
+            document.getElementById('exp-amount').value = '';
+            setExpenseType(type === 'personal' ? 'personal' : 'shop');
+            openModal('modal-expense');
+            setTimeout(() => document.getElementById('exp-desc').focus(), 100);
+        }
+        function setExpenseType(t) {
+            expenseType = t === 'personal' ? 'personal' : 'shop';
+            const shopBtn = document.getElementById('exp-type-shop');
+            const perBtn = document.getElementById('exp-type-personal');
+            if (shopBtn) shopBtn.className = 'flex-1 py-2 rounded-lg text-xs font-bold border-2 transition ' + (expenseType === 'shop' ? 'bg-rose-600 border-rose-600 text-white' : 'bg-white border-gray-200 text-gray-600 hover:border-rose-400');
+            if (perBtn) perBtn.className = 'flex-1 py-2 rounded-lg text-xs font-bold border-2 transition ' + (expenseType === 'personal' ? 'bg-purple-600 border-purple-600 text-white' : 'bg-white border-gray-200 text-gray-600 hover:border-purple-400');
+            const box = document.getElementById('exp-presets');
+            if (box) box.innerHTML = EXP_PRESETS[expenseType].map(p =>
+                `<button type="button" onclick="expensePreset('${esc(p)}')" class="text-[11px] font-bold px-2.5 py-1 rounded-full border transition ${expenseType === 'personal' ? 'bg-purple-50 border-purple-200 text-purple-700 hover:bg-purple-100' : 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100'}">${esc(p)}</button>`
+            ).join('');
+        }
+        function expensePreset(label) {
+            const input = document.getElementById('exp-desc');
+            input.value = (label === 'أخرى') ? '' : label;
+            input.focus();
+        }
         function saveExpense() {
-            const desc = document.getElementById('exp-desc').value;
+            const desc = document.getElementById('exp-desc').value.trim();
             const amount = Number(document.getElementById('exp-amount').value);
-            if(!desc || isNaN(amount)) return showToast('بيانات غير مكتملة', 'error');
-            window.globalFinances.push({ id: Date.now().toString(), desc, amount, date: getTodayStr() });
+            if (!desc) { showToast('اكتب بيان المصروف (مثال: قهوة الصباح)', 'error'); document.getElementById('exp-desc').focus(); return; }
+            if (isNaN(amount) || amount <= 0) { showToast('أدخل مبلغًا صحيحًا', 'error'); document.getElementById('exp-amount').focus(); return; }
+            const personal = expenseType === 'personal';
+            window.globalFinances.push({ id: Date.now().toString(), desc, amount, date: getTodayStr(), personal: personal });
             saveToLocal(); renderExpenses(); updateDashboardStats();
-            closeModal('modal-expense'); document.getElementById('exp-desc').value=''; document.getElementById('exp-amount').value='';
+            closeModal('modal-expense');
+            showToast(personal ? 'تم تسجيل الصرف الشخصي «' + desc + '» — يُخصم من الصندوق مع بيانه' : 'تم تسجيل المصروف', 'success');
         }
         function deleteExpense(id) {
             deleteWithUndo('globalFinances', id, () => { renderExpenses(); updateDashboardStats(); });
@@ -3619,17 +3680,20 @@
         function renderExpenses() {
             const list = document.getElementById('expenses-list');
             const monthPrefix = getTodayStr().substring(0, 7);
-            let mTotal = 0;
+            let mTotal = 0, mPersonal = 0;
             const sorted = [...window.globalFinances].sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
             if (sorted.length === 0) {
-                list.innerHTML = `<li class="p-6 text-center text-gray-400 text-sm">لا مصاريف مسجلة. اضغط "+ تسجيل مصروف" للبدء.</li>`;
+                list.innerHTML = `<li class="p-6 text-center text-gray-400 text-sm">لا مصاريف مسجلة. اضغط "+ تسجيل مصروف" أو "☕ صرف شخصي" للبدء.</li>`;
             } else {
                 list.innerHTML = sorted.map(e => {
-                    if ((e.date || '').startsWith(monthPrefix)) mTotal += Number(e.amount);
+                    if ((e.date || '').startsWith(monthPrefix)) {
+                        mTotal += Number(e.amount);
+                        if (e.personal) mPersonal += Number(e.amount);
+                    }
                     return `
                 <li class="p-3 flex justify-between items-center hover:bg-gray-50">
                     <div class="min-w-0">
-                        <div class="font-bold text-gray-800 text-sm truncate">${esc(e.desc)}</div>
+                        <div class="font-bold text-gray-800 text-sm truncate">${esc(e.desc)}${e.personal ? ' <span class="text-[9px] font-bold bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded align-middle">☕ شخصي</span>' : ''}</div>
                         <div class="text-xs text-gray-400">${esc(e.date)}</div>
                     </div>
                     <div class="flex items-center gap-3 shrink-0">
@@ -3640,6 +3704,8 @@
             `}).join('');
             }
             document.getElementById('total-monthly-expenses').innerText = mTotal.toFixed(2);
+            const personalNote = document.getElementById('total-monthly-personal-note');
+            if (personalNote) personalNote.innerText = mPersonal > 0 ? '(منها شخصي: ' + mPersonal.toFixed(2) + ' د.أ)' : '';
         }
 
         function saveDebt() {
