@@ -82,6 +82,11 @@
                 <span class="text-[10px] md:text-sm font-medium">الزبائن</span>
                 <span id="customers-alert-badge" class="absolute top-1 left-1 md:left-auto md:right-2 bg-amber-500 text-white text-[8px] font-bold px-1.5 py-0.5 rounded-full hidden">!</span>
             </button>
+            <button onclick="switchTab('shops')" class="tab-btn relative w-full flex flex-col md:flex-row items-center gap-1 md:gap-3 p-2 md:p-3 rounded-xl transition-all duration-200 hover:bg-blue-800 text-blue-200 hover:text-white group" data-tab="shops">
+                <i class="fa-solid fa-store text-lg md:text-xl group-hover:scale-110 transition-transform"></i>
+                <span class="text-[10px] md:text-sm font-medium">المحلات</span>
+                <span id="shops-alert-badge" class="absolute top-1 left-1 md:left-auto md:right-2 bg-amber-500 text-white text-[8px] font-bold px-1.5 py-0.5 rounded-full hidden">!</span>
+            </button>
             <button onclick="switchTab('finances')" class="tab-btn w-full flex flex-col md:flex-row items-center gap-1 md:gap-3 p-2 md:p-3 rounded-xl transition-all duration-200 hover:bg-blue-800 text-blue-200 hover:text-white group relative" data-tab="finances">
                 <i class="fa-solid fa-wallet text-lg md:text-xl group-hover:scale-110 transition-transform"></i>
                 <span class="text-[10px] md:text-sm font-medium">المالية</span>
@@ -378,16 +383,12 @@
                     <!-- Populated via JS -->
                 </div>
 
-                <!-- Wholesale Shops Directory -->
-                <div id="shops-panel" class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-                    <div class="bg-amber-50 border-b border-amber-100 p-4 flex justify-between items-center">
-                        <h3 class="font-bold text-amber-800"><i class="fa-solid fa-store text-amber-600 ml-2"></i> محلات الجملة <span class="text-xs font-normal text-amber-600">(تصلح نفسها كزبون في كل الأقسام)</span></h3>
-                        <button onclick="openShopModal()" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-sm">+ إضافة محل</button>
-                    </div>
-                    <div id="shops-list" class="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                        <!-- Populated via JS -->
-                    </div>
-                </div>
+                <!-- فصل محلات الجملة: صارت في تبويبها الخاص -->
+                <p class="text-[11px] text-gray-500 bg-amber-50 border border-dashed border-amber-200 rounded-lg px-3 py-2">
+                    <i class="fa-solid fa-store ml-1 text-amber-600"></i>
+                    محلات الجملة فُصلت عن الزبائن وصار لها تبويب خاص —
+                    <button onclick="switchTab('shops')" class="font-bold text-amber-700 underline hover:text-amber-900">«المحلات» ←</button>
+                </p>
 
                 <!-- Unified Debts (same single list as المالية) -->
                 <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
@@ -428,6 +429,49 @@
                         <ul id="cd-repairs" class="divide-y divide-gray-100 max-h-56 overflow-y-auto"></ul>
                         <h4 class="font-bold text-sm text-gray-700 mt-4 mb-2"><i class="fa-solid fa-book-open text-amber-500 ml-1"></i> الذمم</h4>
                         <ul id="cd-debts" class="divide-y divide-gray-100 max-h-40 overflow-y-auto"></ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Shops Tab (Wholesale) — منفصل تمامًا عن الزبائن -->
+            <section id="shops" class="tab-content space-y-4">
+                <div class="flex justify-between items-center gap-2 shrink-0">
+                    <div>
+                        <h2 class="font-bold text-gray-800"><i class="fa-solid fa-store text-amber-500 ml-2"></i> محلات الجملة</h2>
+                        <p class="text-xs text-gray-400">منفصلة عن الزبائن — لكل محل أجهزته وإيصالاته وذمته هنا</p>
+                    </div>
+                    <button onclick="openShopModal()" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl shadow-md transition font-medium text-sm whitespace-nowrap">
+                        <i class="fa-solid fa-plus ml-1"></i> إضافة محل
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+                        <p class="text-sm text-gray-500 font-medium mb-1">عدد المحلات</p>
+                        <p class="text-2xl font-bold text-amber-700" id="shops-total">0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+                        <p class="text-sm text-gray-500 font-medium mb-1">أجهزة المحلات</p>
+                        <p class="text-2xl font-bold text-blue-700" id="shops-devices">0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+                        <p class="text-sm text-gray-500 font-medium mb-1">ذمم المحلات</p>
+                        <p class="text-2xl font-bold text-amber-700"><span id="shops-debt">0</span> <span class="text-sm font-normal text-gray-500">د.أ</span></p>
+                    </div>
+                    <div class="bg-gradient-to-br from-amber-500 to-orange-600 p-4 rounded-2xl shadow-md text-white">
+                        <p class="text-sm font-medium opacity-80 mb-1">إنفاق المحلات (مُسلَّم)</p>
+                        <p class="text-lg font-bold sensitive-data" id="shops-spent">0 د.أ</p>
+                    </div>
+                </div>
+
+                <!-- Wholesale Shops Directory -->
+                <div id="shops-panel" class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="bg-amber-50 border-b border-amber-100 p-4 flex justify-between items-center">
+                        <h3 class="font-bold text-amber-800"><i class="fa-solid fa-store text-amber-600 ml-2"></i> قائمة المحلات <span class="text-xs font-normal text-amber-600">(تُستخدم أسماؤها كزبون في الصيانة والمبيعات)</span></h3>
+                        <button onclick="openShopModal()" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-sm">+ إضافة محل</button>
+                    </div>
+                    <div id="shops-list" class="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <!-- Populated via JS -->
                     </div>
                 </div>
             </section>
@@ -1406,10 +1450,11 @@
             const btn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
             if(btn) btn.classList.add('active', 'bg-blue-800', 'text-white');
             
-            const titles = { 'dashboard': 'الرئيسية', 'repairs': 'ورشة الصيانة', 'inventory': 'المستودع والمبيعات', 'customers': 'دفتر الزبائن', 'finances': 'المالية', 'settings': 'الإعدادات' };
+            const titles = { 'dashboard': 'الرئيسية', 'repairs': 'ورشة الصيانة', 'inventory': 'المستودع والمبيعات', 'customers': 'دفتر الزبائن', 'shops': 'محلات الجملة', 'finances': 'المالية', 'settings': 'الإعدادات' };
             document.getElementById('page-title').innerText = titles[tabId];
             if(tabId === 'dashboard') updateDashboardStats();
             if(tabId === 'customers') renderCustomers();
+            if(tabId === 'shops') renderShops();
             if(tabId === 'inventory') { isLowStockFilter = false; renderInventory(); }
             if(tabId === 'finances') renderMonthlyProfit();   // يُعاد الرسم عند ظهور التبويب لضبط حجم الرسم
         }
@@ -3750,10 +3795,13 @@
                 const kindBadge = d.repairId ? '<span class="text-[9px] font-bold bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded mr-1">صيانة</span>'
                     : (d.saleId ? '<span class="text-[9px] font-bold bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded mr-1">بيع</span>'
                     : '<span class="text-[9px] font-bold bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded mr-1">يدوي</span>');
+                // شارة «محل» للذمم التابعة لمحلات الجملة (مميّزة عن الزبائن)
+                const shopBadge = (window.globalShops || []).some(s => (s.name || '').trim().toLowerCase() === (d.name || '').trim().toLowerCase())
+                    ? '<span class="text-[9px] font-bold bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded mr-1">🏬 محل</span>' : '';
                 return `
                 <li class="p-3 flex justify-between items-center hover:bg-gray-50 border-l-4 ${isOverdue ? 'border-red-500 bg-red-50' : 'border-transparent'}">
                     <div class="min-w-0">
-                        <div class="font-bold text-gray-800 text-sm truncate">${esc(d.name)} ${kindBadge}</div>
+                        <div class="font-bold text-gray-800 text-sm truncate">${esc(d.name)} ${kindBadge}${shopBadge}</div>
                         <div class="text-xs ${isOverdue ? 'text-red-600 font-bold' : 'text-gray-400'}">يستحق: ${esc(d.date)}</div>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
@@ -3867,6 +3915,19 @@
             const list = document.getElementById('shops-list');
             if (!list) return;
             const shops = window.globalShops || [];
+            // إحصائيات التبويب
+            let totalDevices = 0, totalDebt = 0, totalSpent = 0;
+            shops.forEach(s => {
+                const st = shopStats(s.name);
+                totalDevices += st.repairs.length;
+                totalDebt += st.debt;
+                totalSpent += st.spent;
+            });
+            const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setTxt('shops-total', shops.length);
+            setTxt('shops-devices', totalDevices);
+            setTxt('shops-debt', totalDebt.toFixed(2));
+            setTxt('shops-spent', totalSpent.toFixed(2) + ' د.أ');
             if (!shops.length) {
                 list.innerHTML = `<div class="col-span-full p-6 text-center text-gray-400 text-sm bg-gray-50 rounded-lg border border-dashed border-amber-200">
                     <i class="fa-solid fa-store text-2xl mb-2 block opacity-50"></i>
@@ -3943,20 +4004,28 @@
 
             const arr = [...byName.values()];
             const shopNames = (window.globalShops || []).map(s => (s.name || '').trim().toLowerCase());
+            const customers = [];
             arr.forEach(c => {
                 c.devices = c.repairs.length;
                 c.debt = c.debt || 0;
                 c.debts = c.debts || [];
                 c.isShop = shopNames.indexOf((c.name || '').trim().toLowerCase()) >= 0 || c.repairs.some(r => r.clientType === 'shop');
+                // فصل محلات الجملة عن الزبائن: المحلات لها تبويبها الخاص ولا تظهر هنا
+                if (!c.isShop) customers.push(c);
             });
-            return arr.sort((a, b) => b.spent - a.spent);
+            return customers.sort((a, b) => b.spent - a.spent);
         }
 
         function updateCustomerAlertBadge() {
             const badge = document.getElementById('customers-alert-badge');
             if (!badge) return;
-            const overdue = window.globalDebts.some(d => new Date(d.date) < new Date(new Date().toDateString()));
-            badge.classList.toggle('hidden', !overdue);
+            const todayStr = new Date(new Date().toDateString());
+            const isShopName = n => (window.globalShops || []).some(s => (s.name || '').trim().toLowerCase() === (n || '').trim().toLowerCase());
+            const overdue = window.globalDebts.filter(d => new Date(d.date) < todayStr);
+            // فصل التنبيهات: متأخرات الزبائن على تبويب الزبائن، ومتأخرات المحلات على تبويب المحلات
+            badge.classList.toggle('hidden', !overdue.some(d => !isShopName(d.name)));
+            const sb = document.getElementById('shops-alert-badge');
+            if (sb) sb.classList.toggle('hidden', !overdue.some(d => isShopName(d.name)));
         }
 
         function renderCustomers() {
@@ -3970,7 +4039,7 @@
             document.getElementById('cust-total').textContent = all.length;
             const monthPrefix = getTodayStr().substring(0, 7);
             let monthVisits = 0, totalDebt = 0;
-            window.globalRepairs.forEach(r => { if ((r.date || '').startsWith(monthPrefix)) monthVisits++; });
+            window.globalRepairs.forEach(r => { if ((r.date || '').startsWith(monthPrefix) && r.clientType !== 'shop') monthVisits++; });
             window.globalDebts.forEach(d => totalDebt += Number(d.amount) || 0);
             document.getElementById('cust-month-visits').textContent = monthVisits;
             document.getElementById('cust-total-debt').textContent = totalDebt.toFixed(2);
