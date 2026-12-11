@@ -166,6 +166,15 @@
                     </div>
                 </div>
 
+                <!-- Smart Alerts -->
+                <div id="smart-alerts" class="hidden bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="bg-gradient-to-r from-orange-50 to-amber-50 border-b border-orange-100 p-3 flex items-center justify-between">
+                        <h3 class="font-bold text-orange-800 text-sm"><i class="fa-solid fa-bell text-orange-500 ml-2"></i> تنبيهات تحتاج انتباهك</h3>
+                        <span id="alerts-total" class="text-[11px] font-bold bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full">0</span>
+                    </div>
+                    <ul id="alerts-list" class="divide-y divide-gray-100"><!-- Populated via JS --></ul>
+                </div>
+
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <!-- Chart -->
                     <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 lg:col-span-2">
@@ -418,6 +427,35 @@
                     </div>
                 </div>
 
+                <!-- Monthly Profit Report -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="bg-blue-50 border-b border-blue-100 p-4 flex justify-between items-center">
+                        <h3 class="font-bold text-blue-800"><i class="fa-solid fa-chart-column text-blue-600 ml-2"></i> تقرير الأرباح الشهري (آخر 6 أشهر)</h3>
+                        <button onclick="exportMonthlyProfitCSV()" class="text-xs bg-blue-100 hover:bg-blue-200 text-blue-800 px-3 py-1.5 rounded-lg transition font-bold"><i class="fa-solid fa-file-csv ml-1"></i> تصدير</button>
+                    </div>
+                    <div class="p-4">
+                        <div class="h-56 w-full mb-4">
+                            <canvas id="monthlyProfitChart"></canvas>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-right text-sm">
+                                <thead class="bg-gray-50 text-gray-600 text-xs">
+                                    <tr>
+                                        <th class="p-2 font-medium">الشهر</th>
+                                        <th class="p-2 font-medium">الإيراد</th>
+                                        <th class="p-2 font-medium">تكلفة البضاعة</th>
+                                        <th class="p-2 font-medium">المصاريف</th>
+                                        <th class="p-2 font-medium">الربح الصافي</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="monthly-profit-table" class="divide-y divide-gray-100">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Sales Log -->
                 <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
                     <div class="bg-emerald-50 border-b border-emerald-100 p-4 flex justify-between items-center">
@@ -487,6 +525,9 @@
                             <button onclick="document.getElementById('import-file').click()" class="w-full bg-sky-600 hover:bg-sky-700 text-white px-4 py-3 rounded-lg flex justify-center items-center gap-2 font-bold mb-2">
                                 <i class="fa-solid fa-upload"></i> استيراد البيانات (JSON)
                             </button>
+                            <button onclick="restoreAutoBackup()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg flex justify-center items-center gap-2 text-sm font-bold mb-2 border border-slate-200">
+                                <i class="fa-solid fa-clock-rotate-left"></i> استعادة النسخة الاحتياطية التلقائية (بعد التحديث)
+                            </button>
                             <div class="flex gap-2">
                                 <button onclick="exportToCSV('inventory')" class="flex-1 bg-green-700 hover:bg-green-800 text-white px-3 py-2 rounded-lg flex justify-center items-center gap-2 text-sm">
                                     <i class="fa-solid fa-file-excel"></i> جرد المستودع
@@ -549,6 +590,7 @@
                                 <button onclick="syncLogin()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg font-bold text-sm"><i class="fa-solid fa-right-to-bracket"></i> تسجيل الدخول</button>
                                 <button onclick="syncRegister()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg font-bold text-sm"><i class="fa-solid fa-user-plus"></i> إنشاء حساب</button>
                             </div>
+                            <button type="button" onclick="syncResetPassword()" class="w-full text-xs text-blue-600 hover:text-blue-800 hover:underline mt-2 py-1"><i class="fa-solid fa-key ml-1"></i> نسيت كلمة المرور؟ أرسل رابط الاستعادة إلى بريدك</button>
                         </div>
                         <div id="sync-logout" class="hidden">
                             <button onclick="syncLogout()" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-lg font-bold text-sm"><i class="fa-solid fa-right-from-bracket"></i> تسجيل الخروج</button>
@@ -1017,6 +1059,53 @@
             catch(e) { console.warn('تعذر قراءة البيانات المخزنة:', key, e); return fallback; }
         }
 
+        // ===== حماية البيانات عند تحديث التطبيق =====
+        // القاعدة الثابتة: أسماء مفاتيح التخزين لا تتغيّر أبدًا → بياناتك تبقى كما هي بعد أي تحديث.
+        // ومع كل تحديث: نسخة احتياطية تلقائية كاملة قبل تشغيل النسخة الجديدة.
+        const APP_VERSION = 3;
+        const DATA_KEYS = ['power_repairs', 'power_inventory', 'power_finances', 'power_debts', 'power_todos', 'power_sales', 'power_purchases'];
+        function checkAppUpdate() {
+            let stored = null;
+            try { stored = localStorage.getItem('power_app_version'); } catch (e) {}
+            const hasData = DATA_KEYS.some(k => { const v = safeParse(k, null); return Array.isArray(v) && v.length > 0; });
+            const isFirstRun = stored === null;
+            const isUpdate = !isFirstRun && Number(stored) !== APP_VERSION;
+
+            if (!isFirstRun && !isUpdate) return;                // نفس النسخة — لا شيء
+            if (isFirstRun && !hasData) {                        // تثبيت جديد وفارغ
+                try { localStorage.setItem('power_app_version', String(APP_VERSION)); } catch (e) {}
+                return;
+            }
+
+            let backupOk = false;
+            try {
+                const snap = { fromVersion: stored || 'أقدم', toVersion: APP_VERSION, savedAt: new Date().toISOString() };
+                DATA_KEYS.forEach(k => { snap[k] = safeParse(k, null); });
+                localStorage.setItem('power_autobackup', JSON.stringify(snap));
+                backupOk = true;
+            } catch (e) { backupOk = false; }
+            try { localStorage.setItem('power_app_version', String(APP_VERSION)); } catch (e) {}
+
+            if (isUpdate) {
+                setTimeout(() => {
+                    if (backupOk) showToast('تم تحديث التطبيق — وحُفظت نسخة احتياطية تلقائية من بياناتك', 'success');
+                    else showToast('تم تحديث التطبيق — لكن مساحة التخزين ممتلئة: صدّر نسختك (JSON) الآن', 'error');
+                }, 1200);
+            }
+        }
+        function restoreAutoBackup() {
+            const snap = safeParse('power_autobackup', null);
+            if (!snap) { showToast('لا توجد نسخة احتياطية تلقائية على هذا الجهاز', 'error'); return; }
+            if (!confirm('سيتم استبدال البيانات الحالية بالنسخة الاحتياطية التلقائية المحفوظة عند آخر تحديث. هل أنت متأكد؟')) return;
+            DATA_KEYS.forEach(k => {
+                if (snap[k] !== null && snap[k] !== undefined) {
+                    try { localStorage.setItem(k, JSON.stringify(snap[k])); } catch (e) {}
+                }
+            });
+            loadFromLocal();
+            showToast('تمت استعادة النسخة الاحتياطية التلقائية', 'success');
+        }
+
         // Utilities
         let toastHideTimer = null;
         function showToast(msg, type = 'success', action) {
@@ -1126,6 +1215,7 @@
             if(tabId === 'dashboard') updateDashboardStats();
             if(tabId === 'customers') renderCustomers();
             if(tabId === 'inventory') { isLowStockFilter = false; renderInventory(); }
+            if(tabId === 'finances') renderMonthlyProfit();   // يُعاد الرسم عند ظهور التبويب لضبط حجم الرسم
         }
 
         function togglePrivacy() {
@@ -1436,7 +1526,10 @@
                 'auth/invalid-login-credentials': 'بيانات الدخول غير صحيحة',
                 'auth/too-many-requests': 'محاولات كثيرة جدًا — انتظر قليلًا ثم أعد المحاولة',
                 'auth/network-request-failed': 'تعذر الاتصال بالإنترنت',
-                'auth/user-disabled': 'هذا الحساب معطّل'
+                'auth/user-disabled': 'هذا الحساب معطّل',
+                'auth/missing-email': 'أدخل البريد الإلكتروني أولًا',
+                'auth/expired-action-code': 'انتهت صلاحية الرابط — اطلب رابطًا جديدًا',
+                'auth/invalid-action-code': 'رابط غير صالح — اطلب رابطًا جديدًا'
             };
             return map[c] || ('تعذر إتمام العملية: ' + ((err && err.message) || c));
         }
@@ -1464,6 +1557,14 @@
         function syncLogout() {
             if (!SYNC.sdk) return;
             firebase.auth().signOut().catch(() => {});
+        }
+        function syncResetPassword() {
+            if (!SYNC.sdk) { showToast('المزامنة غير متاحة على هذا الجهاز', 'error'); return; }
+            const email = document.getElementById('sync-email').value.trim();
+            if (!email) { showToast('أدخل بريدك الإلكتروني أولًا', 'error'); return; }
+            firebase.auth().sendPasswordResetEmail(email)
+                .then(() => showToast('تم إرسال رابط الاستعادة إلى بريدك — افتحه لتعيين كلمة مرور جديدة', 'success'))
+                .catch(e => showToast(syncErrMsg(e), 'error'));
         }
 
         // --- التهيئة ---
@@ -1507,42 +1608,83 @@
         }
 
         function syncApplySnapshot(snap) {
-            const remote = {};
-            snap.forEach(d => { const v = d.data(); if (v && v.d && v.t) remote[d.id] = v; });
+            // تصنيف المستندات: عناصر + صور (الصور في مستندات منفصلة لأن حد المستند 1 ميجابايت)
+            const remoteItems = {}, remotePhotos = {};
+            snap.forEach(d => {
+                const v = d.data();
+                if (!v || !v.t) return;
+                if (v.t === '__photo') { if (v.pid) remotePhotos[d.id] = v; }
+                else if (v.d && SYNC.types.indexOf(v.t) >= 0) remoteItems[d.id] = v;
+            });
+
+            // تجميع الصور لكل صنف حسب ترتيبها
+            const photosByParent = {};
+            Object.keys(remotePhotos).forEach(pid => {
+                const v = remotePhotos[pid];
+                (photosByParent[v.pid] = photosByParent[v.pid] || []).push(v);
+            });
+            Object.keys(photosByParent).forEach(k => photosByParent[k].sort((a, b) => (a.i || 0) - (b.i || 0)));
+
+            // الصورة الكاملة للصنف = بياناته + صوره
+            const remoteFull = {};
+            Object.keys(remoteItems).forEach(id => {
+                const v = remoteItems[id];
+                const d = Object.assign({}, v.d);
+                const ph = (photosByParent[id] || []).map(x => x.p);
+                if (ph.length) d.photos = ph;   // الصور المنفصلة هي المرجع عند وجودها
+                // وإن لم توجد: نُبقي الصور المضمّنة داخل v.d (التنسيق القديم) كما هي — لا فقدان بيانات
+                remoteFull[id] = { t: v.t, d: d, u: v.u };
+            });
 
             const prevKnown = SYNC.known;
             const newKnown = {};
-            const replace = {};
-            const addByType = {};
+            Object.keys(remoteItems).forEach(id => { newKnown[id] = syncItemHash(remoteItems[id].d); });
+            Object.keys(remotePhotos).forEach(id => { newKnown[id] = syncHash(String(remotePhotos[id].p || '')); });
+
+            const replace = {}, addByType = {};
             SYNC.types.forEach(t => addByType[t] = []);
 
-            // فهرس العناصر المحلية
-            const localIndex = {};   // docId -> {type, item}
+            const localIndex = {};
             SYNC.types.forEach(type => syncArr(type).forEach(item => {
                 syncEnsureId(item);
                 localIndex[syncDocId(type, item)] = { type: type, item: item };
             }));
 
-            Object.keys(remote).forEach(id => {
-                const v = remote[id];
-                if (SYNC.types.indexOf(v.t) < 0) return;
+            Object.keys(remoteFull).forEach(id => {
+                const v = remoteFull[id];
                 const h = syncItemHash(v.d);
-                newKnown[id] = h;
                 const loc = localIndex[id];
                 if (loc) {
                     const localH = syncItemHash(loc.item);
-                    if (localH === h) { SYNC.localHash[id] = h; return; }
+                    if (localH === h) { SYNC.localHash[id] = syncItemHash(remoteItems[id].d); return; }
                     if (SYNC.stamp[id] && SYNC.stamp[id] > (v.u || 0)) return;  // المحلي أحدث — سيُرفع لاحقًا
                     replace[id] = v.d;
                 } else {
                     addByType[v.t].push(v.d);
                 }
-                SYNC.localHash[id] = h;   // اعتمد النسخة السحابية حتى لا يعاد رفعها
+                SYNC.localHash[id] = syncItemHash(remoteItems[id].d);   // اعتمد النسخة السحابية (بدون الصور)
+                (photosByParent[id] || []).forEach((x, i) => {
+                    SYNC.localHash[id + '__ph__' + i] = syncHash(String(x.p || ''));
+                });
             });
 
-            // ما كان في السحابة واختفى => حُذف من جهاز آخر
+            // ما كان في السحابة واختفى (عنصر) => حُذف من جهاز آخر
             const removeIds = {};
-            Object.keys(prevKnown).forEach(id => { if (!remote[id]) removeIds[id] = true; });
+            Object.keys(prevKnown).forEach(id => {
+                if (remoteItems[id] || remotePhotos[id]) return;
+                if (id.indexOf('__ph__') > 0) return;   // الصور تُعالج عبر صنفها
+                removeIds[id] = true;
+            });
+
+            // أي صورة محلية مفقودة في السحابة → أعد رفعها في الدفع القادم
+            SYNC.types.forEach(type => syncArr(type).forEach(item => {
+                const id = syncDocId(type, item);
+                if (!newKnown[id]) return;
+                (Array.isArray(item.photos) ? item.photos : []).forEach((p, i) => {
+                    const pid = id + '__ph__' + i;
+                    if (!newKnown[pid]) delete SYNC.localHash[pid];
+                });
+            }));
 
             let changed = false;
             SYNC.types.forEach(type => {
@@ -1581,29 +1723,56 @@
             const batch = SYNC.db.batch();
             const seen = {};
             let ops = 0;
+            let capped = false;
+            const now = Date.now();
+            const MAX_OPS = 450;   // حد أمان قبل حد الدفعات (500)
 
             SYNC.types.forEach(type => {
                 syncArr(type).forEach(raw => {
                     const item = syncEnsureId(raw);
                     const id = syncDocId(type, item);
                     seen[id] = true;
-                    const h = syncItemHash(item);
-                    if (SYNC.localHash[id] === h) return;        // لم يتغير — لا كتابة
-                    batch.set(syncCol().doc(id), { t: type, d: item, u: Date.now() });
-                    SYNC.localHash[id] = h;
-                    SYNC.known[id] = h;
-                    SYNC.stamp[id] = Date.now();
-                    ops++;
+
+                    // الصور تُرفع في مستندات منفصلة (مستند Firestore = ميجابايت كحد أقصى)
+                    const photos = Array.isArray(item.photos) ? item.photos : [];
+                    const base = Object.assign({}, item);
+                    delete base.photos;
+
+                    const h = syncItemHash(base);
+                    if (SYNC.localHash[id] !== h) {
+                        if (ops >= MAX_OPS) { capped = true; return; }
+                        batch.set(syncCol().doc(id), { t: type, d: base, u: now });
+                        SYNC.localHash[id] = h;
+                        SYNC.known[id] = h;
+                        SYNC.stamp[id] = now;
+                        ops++;
+                    }
+
+                    photos.forEach((p, i) => {
+                        const pid = id + '__ph__' + i;
+                        seen[pid] = true;
+                        const ph = syncHash(String(p));
+                        if (SYNC.localHash[pid] === ph) return;      // لم تتغير — لا كتابة
+                        if (ops >= MAX_OPS) { capped = true; return; }
+                        batch.set(syncCol().doc(pid), { t: '__photo', pid: id, i: i, p: p, u: now });
+                        SYNC.localHash[pid] = ph;
+                        SYNC.known[pid] = ph;
+                        SYNC.stamp[pid] = now;
+                        ops++;
+                    });
                 });
             });
 
-            // حذف ما حُذف محليًا وكان موجودًا في السحابة
-            Object.keys(SYNC.known).forEach(id => {
-                if (seen[id]) return;
-                batch.delete(syncCol().doc(id));
-                delete SYNC.known[id]; delete SYNC.localHash[id]; delete SYNC.stamp[id];
-                ops++;
-            });
+            // حذف ما حُذف محليًا (عناصر وصور) وكان موجودًا في السحابة
+            if (!capped) {
+                Object.keys(SYNC.known).forEach(id => {
+                    if (seen[id]) return;
+                    if (ops >= MAX_OPS) { capped = true; return; }
+                    batch.delete(syncCol().doc(id));
+                    delete SYNC.known[id]; delete SYNC.localHash[id]; delete SYNC.stamp[id];
+                    ops++;
+                });
+            }
 
             if (!ops) return;
             SYNC.pushing = true;
@@ -1611,13 +1780,23 @@
             if (st && SYNC.user) st.textContent = '⏳ جارٍ مزامنة البيانات...';
             batch.commit().then(() => {
                 SYNC.pushing = false;
+                SYNC.failCount = 0;
                 syncSetStatus('in', SYNC.user && SYNC.user.email);
-                if (SYNC.timer) syncSchedulePush();
+                if (SYNC.timer || capped) syncSchedulePush();   // ما تبقّى من الدفعات يُرفع تلقائيًا
             }).catch(err => {
                 SYNC.pushing = false;
-                syncSetStatus('in', SYNC.user && SYNC.user.email);
+                SYNC.failCount = (SYNC.failCount || 0) + 1;
                 console.warn('sync push failed:', err && err.message);
-                if (err && (err.code === 'unavailable' || err.code === 'deadline-exceeded')) syncSchedulePush();
+                if (SYNC.failCount <= 5) {
+                    syncSetStatus('in', SYNC.user && SYNC.user.email);
+                    setTimeout(() => { if (SYNC.ready) syncPush(); }, 3000 * SYNC.failCount);
+                } else {
+                    const el = document.getElementById('sync-status');
+                    if (el) {
+                        el.className = 'text-xs font-bold mb-3 px-3 py-2 rounded-lg bg-red-100 text-red-700';
+                        el.textContent = 'تعذر رفع البيانات إلى السحابة (' + ((err && err.code) || 'خطأ') + ') — أعد فتح الصفحة أو تحقّق من الاتصال';
+                    }
+                }
             });
         }
 
@@ -1693,6 +1872,131 @@
             renderTodos();
             renderTechStats();
             updateCustomerAlertBadge();
+            renderAlerts();
+            renderMonthlyProfit();
+        }
+
+        // ===== تنبيهات ذكية (الرئيسية) =====
+        function renderAlerts() {
+            const box = document.getElementById('smart-alerts');
+            const list = document.getElementById('alerts-list');
+            const total = document.getElementById('alerts-total');
+            if (!box || !list) return;
+            const today = new Date(); today.setHours(0, 0, 0, 0);
+            const items = [];
+
+            const ready = window.globalRepairs.filter(r => r.status === 'جاهز');
+            if (ready.length) items.push({ icon: 'fa-circle-check', color: 'text-purple-600 bg-purple-50', text: `${ready.length} جهاز <b>جاهز للاستلام</b> بانتظار الزبون`, tab: 'repairs', filter: 'جاهز' });
+
+            const late = window.globalRepairs.filter(r => (r.status === 'قيد الانتظار' || r.status === 'قيد العمل') && daysBetween(r.date, getTodayStr()) > 7);
+            if (late.length) items.push({ icon: 'fa-clock', color: 'text-orange-600 bg-orange-50', text: `${late.length} صيانة <b>تجاوزت 7 أيام</b> دون إنجاز`, tab: 'repairs', filter: 'all' });
+
+            const overdueDebts = window.globalDebts.filter(d => d.date && new Date(d.date) < today);
+            if (overdueDebts.length) items.push({ icon: 'fa-hand-holding-dollar', color: 'text-amber-600 bg-amber-50', text: `${overdueDebts.length} ذمة مالية <b>مستحقة السداد</b>`, tab: 'finances' });
+
+            const low = window.globalInventory.filter(i => Number(i.quantity) <= 3);
+            if (low.length) items.push({ icon: 'fa-box-open', color: 'text-red-600 bg-red-50', text: `${low.length} صنف <b>قارب على النفاد</b> (3 أو أقل)`, tab: 'inventory', low: true });
+
+            const openTodos = window.globalTodos.filter(t => !t.done);
+            if (openTodos.length >= 5) items.push({ icon: 'fa-list-check', color: 'text-yellow-600 bg-yellow-50', text: `${openTodos.length} مهمة معلّقة في قائمة المهام`, tab: 'dashboard' });
+
+            if (!items.length) { box.classList.add('hidden'); list.innerHTML = ''; return; }
+            box.classList.remove('hidden');
+            total.textContent = items.length;
+            list.innerHTML = items.map(a => `
+                <li class="p-3 flex items-center justify-between gap-3 hover:bg-gray-50">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${a.color}"><i class="fa-solid ${a.icon}"></i></span>
+                        <span class="text-sm text-gray-700">${a.text}</span>
+                    </div>
+                    <button onclick="goToAlert('${a.tab}', '${a.filter || 'all'}', ${a.low ? 'true' : 'false'})" class="text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg shrink-0">عرض</button>
+                </li>`).join('');
+        }
+        function goToAlert(tab, filter, low) {
+            switchTab(tab);
+            if (tab === 'repairs' && filter && filter !== 'all') setRepairFilter(filter);
+            if (tab === 'inventory' && low) filterLowStock();
+        }
+
+        // ===== تقرير الأرباح الشهري =====
+        let monthlyProfitChartInstance = null;
+        const MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+        function computeMonthlyProfit(months) {
+            months = months || 6;
+            const now = new Date();
+            const out = [];
+            for (let k = months - 1; k >= 0; k--) {
+                const start = new Date(now.getFullYear(), now.getMonth() - k, 1);
+                const end = new Date(start.getFullYear(), start.getMonth() + 1, 1);
+                let rev = 0, cogs = 0, exp = 0;
+                window.globalRepairs.forEach(r => {
+                    if (r.status !== 'تم التسليم') return;
+                    const dt = new Date(r.deliveryDate || r.date);
+                    if (dt >= start && dt < end) { rev += Number(r.price) || 0; cogs += Number(r.cost) || 0; }
+                });
+                window.globalSales.forEach(s => {
+                    const dt = new Date(s.date);
+                    if (dt >= start && dt < end) { rev += Number(s.total) || 0; cogs += Number(s.cost) || 0; }
+                });
+                window.globalFinances.forEach(e => {
+                    const dt = new Date(e.date);
+                    if (dt >= start && dt < end) exp += Number(e.amount) || 0;
+                });
+                out.push({ label: MONTHS_AR[start.getMonth()], year: start.getFullYear(), rev: rev, cogs: cogs, exp: exp, profit: rev - cogs - exp });
+            }
+            return out;
+        }
+        function renderMonthlyProfit() {
+            const tbody = document.getElementById('monthly-profit-table');
+            if (!tbody) return;
+            const data = computeMonthlyProfit(6);
+            tbody.innerHTML = data.map(m => `
+                <tr class="hover:bg-gray-50">
+                    <td class="p-2 font-bold text-gray-700">${m.label} ${m.year}</td>
+                    <td class="p-2 text-gray-600">${m.rev.toFixed(2)}</td>
+                    <td class="p-2 text-gray-600">${m.cogs.toFixed(2)}</td>
+                    <td class="p-2 text-rose-600">${m.exp.toFixed(2)}</td>
+                    <td class="p-2 font-bold ${m.profit >= 0 ? 'text-emerald-600' : 'text-red-600'}">${m.profit.toFixed(2)} د.أ</td>
+                </tr>`).join('');
+
+            const canvas = document.getElementById('monthlyProfitChart');
+            if (!canvas || typeof Chart === 'undefined') return;
+            try {
+                if (monthlyProfitChartInstance) monthlyProfitChartInstance.destroy();
+                monthlyProfitChartInstance = new Chart(canvas.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: data.map(m => m.label),
+                        datasets: [
+                            { label: 'الربح الصافي', data: data.map(m => m.profit), backgroundColor: 'rgba(16, 185, 129, 0.75)', borderRadius: 4 },
+                            { label: 'المصاريف', data: data.map(m => m.exp), backgroundColor: 'rgba(244, 63, 94, 0.6)', borderRadius: 4 }
+                        ]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { labels: { font: { family: 'Noto Sans Arabic' } } } },
+                        scales: {
+                            x: { ticks: { font: { family: 'Noto Sans Arabic' } } },
+                            y: { beginAtZero: true, ticks: { precision: 0 } }
+                        }
+                    }
+                });
+            } catch (e) { console.warn('monthly chart', e); }
+        }
+        function exportMonthlyProfitCSV() {
+            const data = computeMonthlyProfit(12);
+            const rows = [['الشهر', 'الإيراد', 'تكلفة البضاعة', 'المصاريف', 'الربح الصافي']];
+            data.forEach(m => rows.push([m.label + ' ' + m.year, m.rev.toFixed(2), m.cogs.toFixed(2), m.exp.toFixed(2), m.profit.toFixed(2)]));
+            const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+            try {
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'monthly-profit-' + getTodayStr() + '.csv';
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+                showToast('تم تصدير تقرير الأرباح (12 شهرًا)', 'success');
+            } catch (e) { showToast('تعذر التصدير', 'error'); }
         }
 
         function renderChart() {
@@ -3139,6 +3443,7 @@
         // Initialize App
         document.addEventListener('DOMContentLoaded', () => {
             console.log("App loaded. Initializing Data.");
+            checkAppUpdate();   // حماية البيانات: نسخة احتياطية تلقائية عند تحديث التطبيق
             loadFromLocal();
             syncInit();   // المزامنة السحابية (إن كان الربط مفعّلًا)
 
