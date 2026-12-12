@@ -30,8 +30,8 @@
         .repair-tab.active { background:#2563eb; color:#fff; border-color:#2563eb; }
         .repair-tab:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
-        .tab-content { display: none; }
-        .tab-content.active { display: block; }
+        .tab-content { display: none !important; }
+        .tab-content.active { display: block !important; }
         .sensitive-data.hidden-data { filter: blur(5px); user-select: none; }
         
         /* Print Styles */

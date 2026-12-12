@@ -1,5 +1,5 @@
 /* الخروبة — Service Worker: يعمل بدون إنترنت بعد أول تحميل */
-const CACHE_NAME = 'kharouba-v9';
+const CACHE_NAME = 'kharouba-v10';
 // يشمل النسختين: index.html (نشر ويب) و power.html (نسخة اليو إس بي) — المفقود لا يُفشل التثبيت
 const APP_SHELL = ['./', './index.html', './power.html', './manifest.webmanifest', './sw.js'];
 
