@@ -1,5 +1,5 @@
 /* الخروبة — Service Worker: يعمل بدون إنترنت بعد أول تحميل */
-const CACHE_NAME = 'kharouba-v11';
+const CACHE_NAME = 'kharouba-v12';
 // يشمل النسختين: index.html (نشر ويب) و power.html (نسخة اليو إس بي) — المفقود لا يُفشل التثبيت
 const APP_SHELL = ['./', './index.html', './power.html', './manifest.webmanifest', './sw.js'];
 
@@ -30,6 +30,11 @@ self.addEventListener('install', event => {
       )))
       .then(() => self.skipWaiting())
   );
+});
+
+self.addEventListener('message', event => {
+  // زر «تحديث الآن» من التطبيق: يطلب تنفيذ التحديث فورًا
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', event => {
