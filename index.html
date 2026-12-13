@@ -73,9 +73,10 @@
                 <i class="fa-solid fa-screwdriver-wrench text-lg md:text-xl group-hover:scale-110 transition-transform"></i>
                 <span class="text-[10px] md:text-sm font-medium">الصيانة</span>
             </button>
-            <button onclick="switchTab('inventory')" class="tab-btn w-full flex flex-col md:flex-row items-center gap-1 md:gap-3 p-2 md:p-3 rounded-xl transition-all duration-200 hover:bg-blue-800 text-blue-200 hover:text-white group" data-tab="inventory">
+            <button onclick="switchTab('inventory')" class="tab-btn relative w-full flex flex-col md:flex-row items-center gap-1 md:gap-3 p-2 md:p-3 rounded-xl transition-all duration-200 hover:bg-blue-800 text-blue-200 hover:text-white group" data-tab="inventory">
                 <i class="fa-solid fa-boxes-stacked text-lg md:text-xl group-hover:scale-110 transition-transform"></i>
                 <span class="text-[10px] md:text-sm font-medium">المستودع</span>
+                <span id="inventory-alert-badge" class="absolute top-1 left-1 md:left-auto md:right-2 bg-red-500 text-white text-[8px] font-bold px-1.5 py-0.5 rounded-full hidden">0</span>
             </button>
             <button onclick="switchTab('customers')" class="tab-btn relative w-full flex flex-col md:flex-row items-center gap-1 md:gap-3 p-2 md:p-3 rounded-xl transition-all duration-200 hover:bg-blue-800 text-blue-200 hover:text-white group" data-tab="customers">
                 <i class="fa-solid fa-address-book text-lg md:text-xl group-hover:scale-110 transition-transform"></i>
@@ -108,9 +109,15 @@
     <!-- Main Content -->
     <main class="flex-1 flex flex-col h-[calc(100vh-60px)] md:h-screen overflow-hidden order-1 md:order-2">
         <!-- Header -->
-        <header class="bg-white shadow-sm px-6 py-4 flex justify-between items-center z-10 shrink-0">
-            <h2 id="page-title" class="text-xl font-bold text-gray-800">الرئيسية</h2>
-            <div class="flex items-center gap-3">
+        <header class="bg-white shadow-sm px-6 py-4 flex justify-between items-center z-10 shrink-0 gap-4">
+            <h2 id="page-title" class="text-xl font-bold text-gray-800 shrink-0">الرئيسية</h2>
+            <!-- بحث عام واحد: زبون، جهاز، صنف، باركود -->
+            <div class="relative flex-1 max-w-md">
+                <input type="text" id="global-search" oninput="globalSearch(this.value)" onfocus="globalSearch(this.value)" onblur="setTimeout(() => document.getElementById('global-search-results')?.classList.add('hidden'), 200)" onkeydown="if(event.key==='Escape'){this.value='';globalSearch('');this.blur();}" placeholder="بحث عام: زبون، جهاز، صنف، باركود..." class="w-full pl-4 pr-9 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm text-sm">
+                <i class="fa-solid fa-magnifying-glass absolute right-3 top-2.5 text-gray-400"></i>
+                <div id="global-search-results" class="hidden absolute top-full mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-2xl z-40 max-h-80 overflow-y-auto text-right"></div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
                 <button onclick="togglePrivacy()" class="text-gray-500 hover:text-gray-800 transition" title="إخفاء/إظهار الأرقام الحساسة">
                     <i id="privacy-icon" class="fa-solid fa-eye"></i>
                 </button>
@@ -243,6 +250,9 @@
                         <i class="fa-solid fa-search absolute right-3 top-2.5 text-gray-400"></i>
                     </div>
                     <div class="flex gap-2 shrink-0">
+                        <button onclick="openTechsReport()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl shadow-md transition font-medium text-sm whitespace-nowrap">
+                            <i class="fa-solid fa-chart-simple ml-1"></i> الفنيون
+                        </button>
                         <button onclick="openBulkNotify('ready')" class="relative bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl shadow-md transition font-medium text-sm whitespace-nowrap">
                             <i class="fa-solid fa-bell ml-1"></i> إبلاغ الجاهزين
                             <span id="ready-count-badge" class="absolute -top-1.5 -left-1.5 bg-red-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full hidden">0</span>
@@ -293,6 +303,9 @@
                         <i class="fa-solid fa-search absolute right-3 top-2.5 text-gray-400"></i>
                     </div>
                     <div class="flex gap-2">
+                        <button onclick="openItemsReport()" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl shadow-md transition font-medium text-sm whitespace-nowrap flex items-center gap-2">
+                            <i class="fa-solid fa-chart-line"></i> <span class="hidden md:inline">تقرير الأرباح</span>
+                        </button>
                         <button onclick="openPurchaseModal()" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl shadow-md transition font-medium text-sm whitespace-nowrap flex items-center gap-2">
                             <i class="fa-solid fa-truck-ramp-box"></i> <span class="hidden md:inline">توريد</span>
                         </button>
@@ -583,8 +596,8 @@
                                 <input type="text" id="settings-manager" value="محمد الخروبة" class="w-full p-2 border rounded-lg" readonly>
                             </div>
                             <div>
-                                <label class="block text-sm text-gray-600 mb-1">رقم هاتف التواصل</label>
-                                <input type="text" id="settings-phone" value="0790000000" class="w-full p-2 border rounded-lg">
+                                <label class="block text-sm text-gray-600 mb-1">رقم هاتف التواصل <span class="text-[11px] text-gray-400">(يظهر في الفواتير)</span></label>
+                                <input type="text" id="settings-phone" value="0790000000" onchange="try{localStorage.setItem('power_shop_phone', this.value.trim()); showToast('حُفظ رقم الهاتف — سيظهر في الفواتير الجديدة', 'success');}catch(e){}" class="w-full p-2 border rounded-lg">
                             </div>
                             <div>
                                 <label class="block text-sm text-gray-600 mb-1">البريد الإلكتروني (يظهر في الفواتير)</label>
@@ -984,6 +997,101 @@
             </div>
         </div>
     </div>
+
+    <!-- Modal: تسديد جزئي من الذمة -->
+    <div id="modal-debt-pay" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden flex flex-col">
+            <div class="bg-emerald-600 p-4 flex justify-between items-center text-white shrink-0">
+                <h3 class="font-bold"><i class="fa-solid fa-hand-holding-dollar ml-2"></i> تسديد من الذمة</h3>
+                <button onclick="closeModal('modal-debt-pay')" class="text-white/80 hover:text-white" aria-label="إغلاق"><i class="fa-solid fa-times text-xl"></i></button>
+            </div>
+            <div class="p-6 space-y-4 text-sm">
+                <div class="bg-gray-50 border border-gray-200 rounded-lg p-3">
+                    <div class="flex justify-between mb-1"><span class="text-gray-500">الزبون:</span><span id="dp-name" class="font-bold text-gray-800">-</span></div>
+                    <div class="flex justify-between"><span class="text-gray-500">المتبقي:</span><span class="font-bold text-amber-600"><span id="dp-remaining">0</span> د.أ</span></div>
+                    <div id="dp-paid-note" class="text-[11px] text-emerald-600 font-bold mt-1 text-left"></div>
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-1">المبلغ المدفوع الآن</label>
+                    <input type="number" id="dp-amount" min="0" step="0.5" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-lg font-bold" placeholder="0.00" onkeydown="if(event.key==='Enter')confirmPayDebt()">
+                    <div class="flex gap-2 mt-2">
+                        <button onclick="payDebtQuick(1)" class="flex-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 py-1.5 rounded-lg text-xs font-bold transition">الكل</button>
+                        <button onclick="payDebtQuick(0.5)" class="flex-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 py-1.5 rounded-lg text-xs font-bold transition">النصف</button>
+                        <button onclick="payDebtQuick(0.25)" class="flex-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 py-1.5 rounded-lg text-xs font-bold transition">ربع</button>
+                    </div>
+                </div>
+                <p class="text-[11px] text-gray-400">يُخصم المبلغ من المتبقي فورًا — وإن وصل المتبقي إلى صفر تُقفل الذمة تلقائيًا.</p>
+            </div>
+            <div class="p-4 border-t bg-gray-50 flex gap-3 shrink-0">
+                <button onclick="closeModal('modal-debt-pay')" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-600 py-2 rounded-lg font-bold transition">إلغاء</button>
+                <button onclick="confirmPayDebt()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-lg font-bold transition">تأكيد الدفعة</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: تقرير الأصناف والأرباح -->
+    <div id="modal-items-report" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-teal-600 p-4 flex justify-between items-center text-white shrink-0">
+                <h3 class="font-bold"><i class="fa-solid fa-chart-line ml-2"></i> تقرير الأصناف والأرباح</h3>
+                <button onclick="closeModal('modal-items-report')" class="text-white/80 hover:text-white" aria-label="إغلاق"><i class="fa-solid fa-times text-xl"></i></button>
+            </div>
+            <div class="p-4 overflow-y-auto flex-1">
+                <p class="text-xs text-gray-500 mb-3">حسب المبيعات المسجلة — يُرتب من الأعلى ربحًا. (الأصناف المُسلَّمة في الصيانة ليست ضمن هذا التقرير)</p>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right text-sm">
+                        <thead class="bg-gray-50 text-gray-600">
+                            <tr>
+                                <th class="p-2 font-medium">الصنف</th>
+                                <th class="p-2 font-medium">الكمية المباعة</th>
+                                <th class="p-2 font-medium">الإيراد</th>
+                                <th class="p-2 font-medium">التكلفة</th>
+                                <th class="p-2 font-medium">الربح</th>
+                                <th class="p-2 font-medium">نسبة الربح</th>
+                            </tr>
+                        </thead>
+                        <tbody id="items-report-body" class="divide-y divide-gray-100"></tbody>
+                        <tfoot id="items-report-foot" class="bg-teal-50 font-bold text-teal-800"></tfoot>
+                    </table>
+                </div>
+            </div>
+            <div class="p-4 border-t bg-gray-50 flex justify-end shrink-0">
+                <button onclick="closeModal('modal-items-report')" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-6 py-2 rounded-lg font-bold transition">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: تقرير أداء الفنيين -->
+    <div id="modal-techs-report" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-purple-600 p-4 flex justify-between items-center text-white shrink-0">
+                <h3 class="font-bold"><i class="fa-solid fa-chart-simple ml-2"></i> تقرير أداء الفنيين</h3>
+                <button onclick="closeModal('modal-techs-report')" class="text-white/80 hover:text-white" aria-label="إغلاق"><i class="fa-solid fa-times text-xl"></i></button>
+            </div>
+            <div class="p-4 overflow-y-auto flex-1">
+                <p class="text-xs text-gray-500 mb-3">الأرباح محسوبة من الأجهزة المسلَّمة فقط (السعر − التكلفة).</p>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right text-sm">
+                        <thead class="bg-gray-50 text-gray-600">
+                            <tr>
+                                <th class="p-2 font-medium">الفني</th>
+                                <th class="p-2 font-medium">إجمالي الأجهزة</th>
+                                <th class="p-2 font-medium">مُسلَّمة</th>
+                                <th class="p-2 font-medium">قيد العمل</th>
+                                <th class="p-2 font-medium">الإيراد</th>
+                                <th class="p-2 font-medium">الربح</th>
+                            </tr>
+                        </thead>
+                        <tbody id="techs-report-body" class="divide-y divide-gray-100"></tbody>
+                        <tfoot id="techs-report-foot" class="bg-purple-50 font-bold text-purple-800"></tfoot>
+                    </table>
+                </div>
+            </div>
+            <div class="p-4 border-t bg-gray-50 flex justify-end shrink-0">
+                <button onclick="closeModal('modal-techs-report')" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-6 py-2 rounded-lg font-bold transition">إغلاق</button>
+            </div>
+        </div>
+    </div>
     
     <!-- Modal: Today's Detailed Report -->
     <div id="modal-today" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -1250,6 +1358,11 @@
         
         // Global State
         const SHOP_NAME = 'الخروبة';
+        // هاتف المحل كما يُضبط في الإعدادات (يظهر في ترويسة الفواتير)
+        function getShopPhone() {
+            try { const p = localStorage.getItem('power_shop_phone'); if (p && p.trim()) return p.trim(); } catch(e) {}
+            return '0790000000';
+        }
         window.globalRepairs = [];
         window.globalInventory = [];
         window.globalFinances = [];
@@ -1457,6 +1570,75 @@
             if(tabId === 'shops') renderShops();
             if(tabId === 'inventory') { isLowStockFilter = false; renderInventory(); }
             if(tabId === 'finances') renderMonthlyProfit();   // يُعاد الرسم عند ظهور التبويب لضبط حجم الرسم
+        }
+
+        // --- البحث العام الواحد: زبون، جهاز، صنف، باركود ---
+        function globalSearch(q) {
+            const box = document.getElementById('global-search-results');
+            if (!box) return;
+            q = (q || '').trim().toLowerCase();
+            if (!q) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+            const res = [];
+            window.globalInventory.forEach(i => {
+                if ((i.name || '').toLowerCase().includes(q) || (i.barcode || '').includes(q))
+                    res.push({ t: 'صنف', c: 'bg-teal-100 text-teal-700', icon: 'fa-box', label: `${esc(i.name)}${i.barcode ? ' • ' + esc(i.barcode) : ''}`, act: `gotoSearch('inventory', '${esc(i.name)}')` });
+            });
+            window.globalRepairs.forEach(r => {
+                if ((r.customerName || '').toLowerCase().includes(q) || (r.device || '').toLowerCase().includes(q) ||
+                    (r.phone || '').includes(q) || (r.imei || '').includes(q) || (r.issue || '').toLowerCase().includes(q))
+                    res.push({ t: 'صيانة', c: 'bg-blue-100 text-blue-700', icon: 'fa-screwdriver-wrench', label: `${esc(r.customerName)} — ${esc(r.device)}`, act: `gotoSearch('repairs', '${esc(r.customerName)}')` });
+            });
+            window.globalDebts.forEach(d => {
+                if ((d.name || '').toLowerCase().includes(q))
+                    res.push({ t: 'ذمة', c: 'bg-amber-100 text-amber-700', icon: 'fa-hand-holding-dollar', label: `${esc(d.name)} — ${Number(d.amount).toFixed(2)} د.أ`, act: `gotoSearch('customers', '${esc(d.name)}')` });
+            });
+            getCustomers().forEach(c => {
+                if ((c.name || '').toLowerCase().includes(q) || (c.phone || '').includes(q))
+                    res.push({ t: 'زبون', c: 'bg-purple-100 text-purple-700', icon: 'fa-user', label: `${esc(c.name)}${c.phone ? ' • ' + esc(c.phone) : ''}`, act: `gotoSearch('customers', '${esc(c.name)}')` });
+            });
+            (window.globalShops || []).forEach(s => {
+                if ((s.name || '').toLowerCase().includes(q) || (s.phone || '').includes(q))
+                    res.push({ t: 'محل', c: 'bg-orange-100 text-orange-700', icon: 'fa-store', label: `${esc(s.name)}${s.phone ? ' • ' + esc(s.phone) : ''}`, act: `gotoSearch('shops', '${esc(s.name)}')` });
+            });
+            const top = res.slice(0, 10);
+            if (!top.length) {
+                box.innerHTML = `<div class="p-4 text-center text-gray-400 text-sm">لا نتائج لـ «${esc(q)}»</div>`;
+            } else {
+                box.innerHTML = top.map(r => `
+                    <button onclick="${r.act}" class="w-full text-right p-2.5 flex items-center gap-2 hover:bg-blue-50 transition border-b border-gray-50 last:border-0">
+                        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded ${r.c} shrink-0">${r.t}</span>
+                        <span class="text-sm text-gray-700 truncate flex-1">${r.label}</span>
+                        <i class="fa-solid ${r.icon} text-gray-300 text-xs"></i>
+                    </button>`).join('') +
+                    (res.length > 10 ? `<div class="p-2 text-center text-[11px] text-gray-400">+${res.length - 10} نتيجة أخرى...</div>` : '');
+            }
+            box.classList.remove('hidden');
+        }
+        function gotoSearch(tab, term) {
+            const box = document.getElementById('global-search-results');
+            if (box) box.classList.add('hidden');
+            const gi = document.getElementById('global-search');
+            if (gi) { gi.value = ''; }
+            switchTab(tab);
+            setTimeout(() => {
+                if (tab === 'inventory') {
+                    invSearch = term;
+                    const el = document.getElementById('search-inventory');
+                    if (el) el.value = term;
+                    renderInventory();
+                } else if (tab === 'repairs') {
+                    repairSearch = term;
+                    const el = document.getElementById('search-repairs');
+                    if (el) el.value = term;
+                    renderRepairs();
+                } else if (tab === 'customers') {
+                    const el = document.getElementById('search-customers');
+                    if (el) { el.value = term; renderCustomers(); }
+                } else if (tab === 'shops') {
+                    const el = document.getElementById('search-shops');
+                    if (el) { el.value = term; renderShops(); }
+                }
+            }, 150);
         }
 
         function togglePrivacy() {
@@ -2959,6 +3141,10 @@
             const tbody = document.getElementById('inventory-table');
             const alertBox = document.getElementById('low-stock-alert');
             let hasLowStock = window.globalInventory.some(i => i.quantity <= 3);
+            // شارة التنبيه على تبويب المستودع: عدد الأصناف المنخفضة
+            const lowCount = window.globalInventory.filter(i => Number(i.quantity) <= 3).length;
+            const invBadge = document.getElementById('inventory-alert-badge');
+            if (invBadge) { invBadge.textContent = lowCount; invBadge.classList.toggle('hidden', lowCount === 0); }
 
             let items = window.globalInventory;
             if (isLowStockFilter) items = items.filter(i => i.quantity <= 3);
@@ -3004,6 +3190,67 @@
 
             if (!isLowStockFilter) alertBox.classList.toggle('hidden', !hasLowStock);
             else alertBox.classList.add('hidden');
+        }
+
+        // --- تقرير الأصناف والأرباح (من المبيعات) ---
+        function openItemsReport() {
+            const map = new Map();
+            window.globalSales.forEach(s => {
+                (s.items || []).forEach(i => {
+                    const name = i.name || 'صنف';
+                    if (!map.has(name)) map.set(name, { name: name, qty: 0, rev: 0, cost: 0 });
+                    const e = map.get(name);
+                    const qty = Number(i.qty) || 0;
+                    const lineRev = (Number(i.price) || 0) * qty;
+                    e.qty += qty;
+                    e.rev += lineRev;
+                    // التكلفة: من المستودع إن وُجد الصنف، وإلا تُوزَّع تكلفة الفاتورة بالنسبة
+                    const inv = window.globalInventory.find(x => x.name === i.name);
+                    if (inv && inv.cost !== '' && inv.cost !== undefined && !isNaN(Number(inv.cost))) {
+                        e.cost += (Number(inv.cost) || 0) * qty;
+                    } else {
+                        const st = Number(s.total) || 0;
+                        e.cost += st > 0 ? (Number(s.cost) || 0) * (lineRev / st) : 0;
+                    }
+                });
+            });
+            const rows = [...map.values()].map(e => ({ ...e, profit: e.rev - e.cost }))
+                .sort((a, b) => b.profit - a.profit);
+            const tbody = document.getElementById('items-report-body');
+            const tfoot = document.getElementById('items-report-foot');
+            if (!tbody) return;
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-gray-400 text-sm">لا توجد مبيعات مسجلة بعد — التقرير يظهر بعد أول عملية بيع.</td></tr>`;
+                tfoot.innerHTML = '';
+                openModal('modal-items-report');
+                return;
+            }
+            let tq = 0, tr = 0, tc = 0;
+            tbody.innerHTML = rows.map(e => {
+                tq += e.qty; tr += e.rev; tc += e.cost;
+                const margin = e.rev > 0 ? (e.profit / e.rev * 100) : 0;
+                return `
+                <tr class="hover:bg-gray-50">
+                    <td class="p-2 font-bold text-gray-800">${esc(e.name)}</td>
+                    <td class="p-2 text-center">${e.qty}</td>
+                    <td class="p-2 text-gray-600">${e.rev.toFixed(2)}</td>
+                    <td class="p-2 text-gray-500">${e.cost.toFixed(2)}</td>
+                    <td class="p-2 font-bold ${e.profit >= 0 ? 'text-emerald-600' : 'text-red-600'}">${e.profit.toFixed(2)}</td>
+                    <td class="p-2 text-center text-xs font-bold ${margin >= 30 ? 'text-emerald-600' : margin >= 10 ? 'text-amber-600' : 'text-red-500'}">${margin.toFixed(0)}%</td>
+                </tr>`;
+            }).join('');
+            const tp = tr - tc;
+            const tm = tr > 0 ? (tp / tr * 100) : 0;
+            tfoot.innerHTML = `
+                <tr class="p-2">
+                    <td class="p-2">الإجمالي</td>
+                    <td class="p-2 text-center">${tq}</td>
+                    <td class="p-2">${tr.toFixed(2)}</td>
+                    <td class="p-2">${tc.toFixed(2)}</td>
+                    <td class="p-2">${tp.toFixed(2)} د.أ</td>
+                    <td class="p-2 text-center">${tm.toFixed(0)}%</td>
+                </tr>`;
+            openModal('modal-items-report');
         }
 
         // --- POS Cart ---
@@ -3226,6 +3473,10 @@
                 </tr>`).join('');
             document.getElementById('print-content').innerHTML = `
                 <div class="receipt-print-mode" dir="rtl">
+                    <div style="text-align:center; border-bottom:2px solid #000; padding-bottom:6px; margin-bottom:8px;">
+                        <div style="font-weight:bold; font-size:17px;">${SHOP_NAME}</div>
+                        <div style="font-size:11px;">هاتف: ${getShopPhone()}</div>
+                    </div>
                     <h2 style="text-align:center; font-weight:bold; margin-bottom:5px;">فاتورة مبيعات</h2>
                     <p style="text-align:center; font-size:12px; margin-bottom:10px;">رقم: ${s.id.substring(0, 6)} | التاريخ: ${s.date}</p>
                     ${s.customer ? `<p style="font-size:12px; margin-bottom:8px;">الزبون: ${esc(s.customer)}</p>` : ''}
@@ -3253,6 +3504,30 @@
             window.print();
         }
 
+        // مشاركة فاتورة بيع عبر واتساب (نص جاهز للإرسال للزبون)
+        function sendSaleWhatsApp(saleId) {
+            const s = window.globalSales.find(x => x.id === saleId);
+            if (!s) return;
+            const items = s.items.map(i => `• ${i.name} × ${i.qty} = ${((Number(i.price) || 0) * (Number(i.qty) || 0)).toFixed(2)} د.أ`).join('\n');
+            let msg = `_*فاتورة ${SHOP_NAME}_*_\nرقم: ${s.id.substring(0, 6)} | التاريخ: ${s.date}\n`;
+            if (s.customer) msg += `الزبون: ${s.customer}\n`;
+            msg += `\n${items}\n`;
+            if (Number(s.discount) > 0) {
+                msg += `\nالإجمالي قبل الخصم: ${Number(s.gross || s.total).toFixed(2)} د.أ`;
+                msg += `\nالخصم: - ${Number(s.discount).toFixed(2)} د.أ`;
+            }
+            msg += `\n*الإجمالي: ${Number(s.total).toFixed(2)} د.أ*`;
+            msg += `\nطريقة الدفع: ${s.payment === 'credit' ? 'آجل (دين)' : 'كاش'}`;
+            msg += `\n\nشكراً لتعاملكم مع ${SHOP_NAME} 🌟`;
+            let phone = (s.customerPhone || '').trim();
+            if (!phone && s.customer) {
+                const c = getCustomers().find(x => (x.name || '').trim().toLowerCase() === (s.customer || '').trim().toLowerCase());
+                if (c && c.phone) phone = c.phone;
+            }
+            const intl = phone ? (phone.startsWith('0') ? '962' + phone.substring(1) : phone) : '';
+            window.open(`https://wa.me/${intl}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
         function renderSales() {
             const list = document.getElementById('sales-list');
             if (!list) return;
@@ -3271,6 +3546,7 @@
                         <span class="text-xs font-bold px-2 py-0.5 rounded-full ${s.payment === 'credit' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}">${s.payment === 'credit' ? 'آجل' : 'كاش'}</span>
                         ${Number(s.discount) > 0 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700" title="الإجمالي قبل الخصم: ${Number(s.gross || s.total).toFixed(2)} د.أ">خصم ${Number(s.discount).toFixed(2)}</span>` : ''}
                         <span class="font-bold text-emerald-700 sensitive-data">${s.total.toFixed(2)} د.أ</span>
+                        <button onclick="sendSaleWhatsApp('${s.id}')" class="text-green-600 hover:text-green-800" title="مشاركة الفاتورة عبر واتساب" aria-label="مشاركة واتساب"><i class="fa-brands fa-whatsapp"></i></button>
                         <button onclick="printSalesInvoice('${s.id}')" class="text-gray-400 hover:text-gray-700" title="طباعة الفاتورة" aria-label="طباعة فاتورة"><i class="fa-solid fa-print"></i></button>
                     </div>
                 </li>
@@ -3499,6 +3775,10 @@
             if(!r) return;
             document.getElementById('print-content').innerHTML = `
                 <div dir="rtl" style="margin-top: 20px;">
+                    <div style="text-align:center; margin-bottom:16px; border-bottom:2px solid #333; padding-bottom:8px;">
+                        <div style="font-size:22px; font-weight:bold;">${SHOP_NAME}</div>
+                        <div style="font-size:12px;">هاتف: ${getShopPhone()} — المدير: محمد الخروبة</div>
+                    </div>
                     <h3 style="font-size: 24px; font-weight: bold; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px;">فاتورة صيانة واستلام - رقم: ${esc(r.id.substring(0,6))}</h3>
                     <table style="width: 100%; text-align: right; border-collapse: collapse; margin-bottom: 30px;" border="1">
                         <tr><td style="padding: 10px; background: #f9f9f9; font-weight:bold; width: 25%;">اسم الزبون</td><td style="padding: 10px;">${esc(r.customerName)}</td></tr>
@@ -3678,6 +3958,58 @@
             `}).join('');
         }
 
+        // --- تقرير أداء الفنيين ---
+        function openTechsReport() {
+            const map = new Map();
+            window.globalRepairs.forEach(r => {
+                const t = (r.tech || '').trim() || 'غير محدد';
+                if (!map.has(t)) map.set(t, { tech: t, total: 0, delivered: 0, active: 0, revenue: 0, cost: 0 });
+                const e = map.get(t);
+                e.total++;
+                if (r.status === 'تم التسليم') {
+                    e.delivered++;
+                    e.revenue += Number(r.price) || 0;
+                    e.cost += Number(r.cost) || 0;
+                } else {
+                    e.active++;
+                }
+            });
+            const rows = [...map.values()].map(e => ({ ...e, profit: e.revenue - e.cost }))
+                .sort((a, b) => b.profit - a.profit);
+            const tbody = document.getElementById('techs-report-body');
+            const tfoot = document.getElementById('techs-report-foot');
+            if (!tbody) return;
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-gray-400 text-sm">لا توجد أجهزة مسجلة بعد.</td></tr>`;
+                tfoot.innerHTML = '';
+                openModal('modal-techs-report');
+                return;
+            }
+            let tt = 0, td = 0, ta = 0, tr2 = 0, tp = 0;
+            tbody.innerHTML = rows.map(e => {
+                tt += e.total; td += e.delivered; ta += e.active; tr2 += e.revenue; tp += e.profit;
+                return `
+                <tr class="hover:bg-gray-50">
+                    <td class="p-2 font-bold text-gray-800"><i class="fa-solid fa-user-gear text-purple-500 ml-1"></i>${esc(e.tech)}</td>
+                    <td class="p-2 text-center">${e.total}</td>
+                    <td class="p-2 text-center text-emerald-600 font-bold">${e.delivered}</td>
+                    <td class="p-2 text-center text-amber-600 font-bold">${e.active}</td>
+                    <td class="p-2 text-gray-600">${e.revenue.toFixed(2)}</td>
+                    <td class="p-2 font-bold ${e.profit >= 0 ? 'text-emerald-600' : 'text-red-600'}">${e.profit.toFixed(2)} د.أ</td>
+                </tr>`;
+            }).join('');
+            tfoot.innerHTML = `
+                <tr>
+                    <td class="p-2">الإجمالي</td>
+                    <td class="p-2 text-center">${tt}</td>
+                    <td class="p-2 text-center">${td}</td>
+                    <td class="p-2 text-center">${ta}</td>
+                    <td class="p-2">${tr2.toFixed(2)}</td>
+                    <td class="p-2">${tp.toFixed(2)} د.أ</td>
+                </tr>`;
+            openModal('modal-techs-report');
+        }
+
         // --- Finances (Expenses & Debts) ---
         // --- المصروفات: نوع (محل / شخصي) + أزرار سريعة ---
         let expenseType = 'shop';
@@ -3780,6 +4112,52 @@
             const intl = d.phone.startsWith('0') ? '962' + d.phone.substring(1) : d.phone;
             window.open(`https://wa.me/${intl}?text=${encodeURIComponent(msg)}`, '_blank');
         }
+
+        // --- الدفع الجزئي للذمم: يُخصم من المتبقي ويُسجَّل في حقل paid ---
+        let payDebtId = null;
+        function openPayDebt(id) {
+            const d = window.globalDebts.find(x => x.id === id);
+            if (!d) return;
+            payDebtId = id;
+            document.getElementById('dp-name').textContent = d.name;
+            document.getElementById('dp-remaining').textContent = Number(d.amount).toFixed(2);
+            const paid = Number(d.paid) || 0;
+            const note = document.getElementById('dp-paid-note');
+            note.textContent = paid > 0 ? '✓ مدفوع سابقًا: ' + paid.toFixed(2) + ' د.أ' : '';
+            const inp = document.getElementById('dp-amount');
+            inp.value = ''; inp.max = Number(d.amount);
+            openModal('modal-debt-pay');
+            setTimeout(() => inp.focus(), 100);
+        }
+        function payDebtQuick(pct) {
+            const d = window.globalDebts.find(x => x.id === payDebtId);
+            if (!d) return;
+            document.getElementById('dp-amount').value = (Number(d.amount) * pct).toFixed(2);
+        }
+        function confirmPayDebt() {
+            const d = window.globalDebts.find(x => x.id === payDebtId);
+            if (!d) return;
+            const amt = Number(document.getElementById('dp-amount').value);
+            const remain = Number(d.amount);
+            if (isNaN(amt) || amt <= 0) { showToast('أدخل مبلغًا صحيحًا أكبر من صفر', 'error'); document.getElementById('dp-amount').focus(); return; }
+            if (amt > remain + 0.001) { showToast('المبلغ أكبر من المتبقي (' + remain.toFixed(2) + ' د.أ)', 'error'); return; }
+            d.paid = (Number(d.paid) || 0) + amt;
+            d.amount = remain - amt;
+            closeModal('modal-debt-pay');
+            if (d.amount <= 0.009) {
+                // سداد كامل: نفس مسار «تم السداد» (تحويل الصيانة إلى كاش + حذف مع تراجع)
+                d.amount = 0;
+                if (d.repairId) {
+                    const r = window.globalRepairs.find(x => x.id === d.repairId);
+                    if (r) { r.payment = 'cash'; saveToLocal(); renderRepairs(); }
+                }
+                deleteWithUndo('globalDebts', d.id, () => { renderDebts(); renderCustomers(); renderShops(); updateDashboardStats(); });
+                showToast('تم السداد الكامل للذمة ✓', 'success');
+            } else {
+                saveToLocal(); renderDebts(); renderCustomers(); renderShops(); updateDashboardStats();
+                showToast(`دُفع ${amt.toFixed(2)} د.أ — المتبقي على ${d.name}: ${d.amount.toFixed(2)} د.أ`, 'success');
+            }
+        }
         function renderDebts() {
             const today = new Date(); today.setHours(0,0,0,0);
             let hasAlert = false;
@@ -3803,9 +4181,11 @@
                     <div class="min-w-0">
                         <div class="font-bold text-gray-800 text-sm truncate">${esc(d.name)} ${kindBadge}${shopBadge}</div>
                         <div class="text-xs ${isOverdue ? 'text-red-600 font-bold' : 'text-gray-400'}">يستحق: ${esc(d.date)}</div>
+                        ${Number(d.paid) > 0 ? `<div class="text-[10px] text-emerald-600 font-bold"><i class="fa-solid fa-check ml-1"></i>دُفع سابقًا: ${Number(d.paid).toFixed(2)} د.أ</div>` : ''}
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
                         <span class="font-bold text-amber-600 sensitive-data">${d.amount} د.أ</span>
+                        <button onclick="openPayDebt('${d.id}')" class="text-emerald-700 hover:text-emerald-900 bg-emerald-100 px-2 py-1 rounded text-xs font-bold" title="دفع جزئي أو كامل" aria-label="تسديد"><i class="fa-solid fa-coins ml-1"></i>تسديد</button>
                         ${d.phone ? `<button onclick="remindDebt('${d.id}')" class="text-green-600 hover:text-green-800 bg-green-100 px-2 py-1 rounded text-xs font-bold" title="تذكير عبر واتساب" aria-label="تذكير واتساب"><i class="fa-brands fa-whatsapp"></i></button>` : ''}
                         <button onclick="deleteDebt('${d.id}')" class="text-green-600 hover:text-green-800 bg-green-100 px-2 py-1 rounded text-xs font-bold">تم السداد</button>
                     </div>
@@ -3845,12 +4225,17 @@
                 if (shouldHave) {
                     const due = r.deliveryDate || r.date || getTodayStr();
                     if (idx < 0) {
-                        window.globalDebts.push({ id: did, name: r.customerName || 'غير محدد', amount: amount, date: due, phone: (r.phone && r.phone !== '-') ? r.phone : '', repairId: r.id });
+                        window.globalDebts.push({ id: did, name: r.customerName || 'غير محدد', amount: amount, date: due, phone: (r.phone && r.phone !== '-') ? r.phone : '', repairId: r.id, paid: 0 });
                         changed = true;
                     } else {
                         const d = window.globalDebts[idx];
-                        if (d.amount !== amount || d.name !== r.customerName || d.date !== due) {
-                            d.amount = amount; d.name = r.customerName || 'غير محدد'; d.date = due;
+                        // المتبقي = سعر الصيانة − ما سُدِّد سابقًا (الدفعات الجزئية لا تُمسح)
+                        const remain = Math.max(0, amount - (Number(d.paid) || 0));
+                        if (remain <= 0) {
+                            window.globalDebts.splice(idx, 1);   // سُدِّد كاملًا
+                            changed = true;
+                        } else if (d.amount !== remain || d.name !== r.customerName || d.date !== due) {
+                            d.amount = remain; d.name = r.customerName || 'غير محدد'; d.date = due;
                             if (r.phone && r.phone !== '-') d.phone = r.phone;
                             changed = true;
                         }
@@ -4468,6 +4853,48 @@
         }
 
         // --- Scheduled Backup Reminder ---
+        // نسخة احتياطية تلقائية مجدولة: مرة واحدة كل يوم عند أول فتح للتطبيق
+        function maybeDailyBackup(force) {
+            try {
+                const today = getTodayStr();
+                let lastDate = '';
+                try { lastDate = localStorage.getItem('power_last_backup_date') || ''; } catch(e) {}
+                if (!force && lastDate === today) return;   // نُفِّذت اليوم بالفعل
+                const hasData = ['power_repairs', 'power_inventory', 'power_finances', 'power_debts', 'power_sales', 'power_purchases', 'power_shops', 'power_stocktakes']
+                    .some(k => { try { const v = localStorage.getItem(k); return !!v && v !== '[]' && v !== 'null'; } catch(e) { return false; } });
+                if (!hasData && !force) return;   // لا بيانات = لا نسخة
+                setTimeout(() => {
+                    try {
+                        const payload = {
+                            version: APP_VERSION,
+                            exportedAt: new Date().toISOString(),
+                            repairs: window.globalRepairs,
+                            inventory: window.globalInventory,
+                            finances: window.globalFinances,
+                            debts: window.globalDebts,
+                            todos: window.globalTodos,
+                            sales: window.globalSales,
+                            purchases: window.globalPurchases,
+                            shops: window.globalShops || [],
+                            stocktakes: window.globalStocktakes || []
+                        };
+                        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                        const a = document.createElement('a');
+                        a.href = URL.createObjectURL(blob);
+                        a.download = 'power_backup_' + today + '.json';
+                        document.body.appendChild(a); a.click();
+                        setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch(e) {} a.remove(); }, 10000);
+                        try {
+                            localStorage.setItem('power_last_backup_date', today);
+                            localStorage.setItem('power_last_backup', Date.now().toString());
+                        } catch(e) {}
+                        updateBackupStatus();
+                        showToast('نسخة احتياطية تلقائية اليوم ✓ حُفظت في مجلد التنزيلات: power_backup_' + today + '.json', 'success');
+                    } catch(e) { console.warn('daily backup failed:', e); }
+                }, force ? 300 : 15000);
+            } catch(e) {}
+        }
+
         function updateBackupStatus() {
             const label = document.getElementById('last-backup-label');
             const warn = document.getElementById('backup-stale-warn');
@@ -4583,6 +5010,7 @@
             updatePinStatus();
             updateBackupStatus();
             checkBackupReminder();
+            maybeDailyBackup();   // نسخة احتياطية تلقائية مرة يوميًا
         }
 
         // Initialize App
