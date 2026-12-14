@@ -70,6 +70,41 @@
         .divide-y > li { transition: background .15s ease; }
         /* حالات التركيز البصرية */
         button:focus-visible, a:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; border-radius: 8px; }
+
+        /* ===== الوضع الليلي ===== */
+        body.dark { background: linear-gradient(180deg, #0f172a 0%, #111827 100%); color: #e2e8f0; }
+        body.dark header, body.dark .bg-white { background-color: #1e293b !important; }
+        body.dark header { box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+        body.dark .bg-gray-50, body.dark .bg-gray-100, body.dark thead .bg-gray-50 { background-color: #0f172a !important; }
+        body.dark .text-gray-800, body.dark .text-gray-700, body.dark .text-gray-900 { color: #e2e8f0 !important; }
+        body.dark .text-gray-600, body.dark .text-gray-500 { color: #94a3b8 !important; }
+        body.dark .text-gray-400 { color: #8296ad !important; }
+        body.dark .border-gray-100, body.dark .border-gray-200, body.dark .divide-gray-100 > li + li, body.dark .divide-gray-200 > li + li { border-color: #334155 !important; }
+        body.dark input, body.dark select, body.dark textarea { background-color: #0f172a; color: #e2e8f0; border-color: #334155; }
+        body.dark input::placeholder, body.dark textarea::placeholder { color: #64748b; }
+        body.dark .bg-blue-50, body.dark .bg-indigo-50 { background-color: #1e293b !important; }
+        body.dark table tbody tr:hover, body.dark li:hover { background-color: rgba(148, 163, 184, .08); }
+        body.dark #page-title { color: #f1f5f9; }
+        body.dark #global-search-results { background-color: #1e293b; border-color: #334155; }
+        body.dark .bg-gradient-to-br, body.dark .bg-gradient-to-l, body.dark .bg-gradient-to-r { filter: brightness(.92); }
+        /* الطباعة تبقى أبيض دائمًا حتى في الوضع الليلي */
+        @media print {
+            body.dark .print-area, body.dark .print-area * { background: #fff !important; color: #000 !important; }
+        }
+
+        /* ===== وضع الفني: إخفاء الأرقام المالية ===== */
+        body.tech-role .sensitive-data { filter: blur(6px); user-select: none; }
+
+        /* ===== تحسينات الجوال ===== */
+        @media (max-width: 767px) {
+            /* مساحة أمان أسفل الشاشة (أزرار الجوال/النوتش) */
+            nav { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
+            /* أهداف لمس أكبر للإبهام */
+            .tab-btn { min-height: 46px; }
+            button, a { -webkit-tap-highlight-color: transparent; }
+            /* رأس النوافذ الطويلة لا يطول أكثر من اللازم */
+            .fixed.inset-0 > div { max-height: 92vh; }
+        }
     </style>
 </head>
 <body class="text-gray-800 antialiased h-screen flex flex-col md:flex-row">
@@ -143,6 +178,9 @@
             <div class="flex items-center gap-3 shrink-0">
                 <button onclick="togglePrivacy()" class="text-gray-500 hover:text-gray-800 transition" title="إخفاء/إظهار الأرقام الحساسة">
                     <i id="privacy-icon" class="fa-solid fa-eye"></i>
+                </button>
+                <button onclick="toggleTheme()" id="theme-btn" class="text-gray-500 hover:text-gray-800 transition" title="الوضع الليلي / النهاري" aria-label="تبديل المظهر">
+                    <i id="theme-icon" class="fa-solid fa-moon"></i>
                 </button>
                 <div class="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold border border-blue-200 shadow-sm">
                     M
@@ -464,7 +502,7 @@
                             <button onclick="closeCustomerDetail()" class="bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg text-xs font-bold transition" aria-label="إغلاق"><i class="fa-solid fa-times"></i></button>
                         </div>
                     </div>
-                    <div class="p-4 grid grid-cols-4 gap-3 border-b bg-blue-50/60">
+                    <div class="p-4 grid grid-cols-2 sm:grid-cols-4 gap-3 border-b bg-blue-50/60">
                         <div class="text-center bg-white rounded-lg py-2 border border-blue-100"><p class="text-[11px] text-gray-500">إجمالي الإنفاق</p><p class="font-bold text-blue-700 sensitive-data"><span id="cd-spent">0</span></p></div>
                         <div class="text-center bg-white rounded-lg py-2 border border-blue-100"><p class="text-[11px] text-gray-500">الأجهزة</p><p class="font-bold text-gray-800" id="cd-devices">0</p></div>
                         <div class="text-center bg-white rounded-lg py-2 border border-blue-100"><p class="text-[11px] text-gray-500">الذمم القائمة</p><p class="font-bold text-amber-700 sensitive-data"><span id="cd-debt">0</span></p></div>
@@ -600,6 +638,26 @@
                     </div>
                 </div>
 
+                <!-- Sales Chart — منحنى المبيعات اليومية -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="bg-purple-50 border-b border-purple-100 p-4 flex justify-between items-center gap-2">
+                        <h3 class="font-bold text-purple-800"><i class="fa-solid fa-chart-line text-purple-600 ml-2"></i> منحنى المبيعات (آخر 14 يومًا)</h3>
+                        <div class="flex gap-1.5 shrink-0">
+                            <button id="sales-chart-mode-total" onclick="setSalesChartMode('total')" class="text-[11px] font-bold bg-purple-600 text-white px-2.5 py-1.5 rounded-lg transition">المبالغ</button>
+                            <button id="sales-chart-mode-count" onclick="setSalesChartMode('count')" class="text-[11px] font-bold bg-white text-purple-700 border border-purple-200 px-2.5 py-1.5 rounded-lg transition">عدد الفواتير</button>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <div class="h-48 w-full"><canvas id="salesChart"></canvas></div>
+                        <p id="sales-chart-empty" class="hidden text-xs text-gray-400 text-center py-4">لا مبيعات في آخر 14 يومًا — ستظهر الرسم بعد أول عملية بيع.</p>
+                        <div class="grid grid-cols-3 gap-2 mt-3 text-center text-xs">
+                            <div class="bg-purple-50 rounded-lg py-2 border border-purple-100"><p class="text-gray-500 font-bold">مبيعات اليوم</p><p class="font-bold text-purple-700 sensitive-data"><span id="sc-today">0.00</span></p></div>
+                            <div class="bg-purple-50 rounded-lg py-2 border border-purple-100"><p class="text-gray-500 font-bold">آخر 7 أيام</p><p class="font-bold text-purple-700 sensitive-data"><span id="sc-week">0.00</span></p></div>
+                            <div class="bg-purple-50 rounded-lg py-2 border border-purple-100"><p class="text-gray-500 font-bold">آخر 14 يومًا</p><p class="font-bold text-purple-700 sensitive-data"><span id="sc-two-weeks">0.00</span></p></div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Sales Log -->
                 <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
                     <div class="bg-emerald-50 border-b border-emerald-100 p-4 flex justify-between items-center">
@@ -722,6 +780,28 @@
                                     <button onclick="removePin()" class="flex-1 bg-red-100 hover:bg-red-200 text-red-700 px-3 py-2 rounded-lg font-bold text-sm">إزالة القفل</button>
                                 </div>
                                 <p class="text-[11px] text-gray-500">سيُطلب الرمز عند كل فتح للتطبيق، ويُقفل تلقائياً بعد 5 دقائق خمول.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Appearance + Role -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                        <h3 class="font-bold text-lg mb-4 text-gray-800"><i class="fa-solid fa-palette"></i> المظهر وصلاحية الدخول</h3>
+                        <div class="space-y-3">
+                            <label class="flex items-center justify-between cursor-pointer bg-gray-50 border border-gray-200 rounded-lg p-3">
+                                <span class="text-sm font-bold text-gray-700"><i class="fa-solid fa-moon text-indigo-500 ml-1"></i> الوضع الليلي</span>
+                                <input type="checkbox" id="theme-toggle" onchange="setTheme(this.checked ? 'dark' : 'light')" class="w-10 h-5 rounded-full appearance-none bg-gray-300 checked:bg-indigo-600 relative transition cursor-pointer">
+                            </label>
+                            <div class="bg-gray-50 border border-gray-200 rounded-lg p-3">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-sm font-bold text-gray-700"><i class="fa-solid fa-user-shield text-blue-500 ml-1"></i> صلاحية من يستخدم التطبيق</span>
+                                    <span id="role-status" class="text-xs font-bold px-2 py-1 rounded bg-emerald-100 text-emerald-700">مالك (كامل)</span>
+                                </div>
+                                <div class="flex gap-2">
+                                    <button onclick="setRole('owner')" id="role-owner-btn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg font-bold text-sm transition">وضع المالك</button>
+                                    <button onclick="setRole('tech')" id="role-tech-btn" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2 rounded-lg font-bold text-sm transition">وضع الفني</button>
+                                </div>
+                                <p class="text-[11px] text-gray-500 mt-2">وضع الفني: يرى الصيانة والمستودع والزبائن فقط — بدون المالية والمحلات والأرباح. للعودة للمالك يُطلب رمز PIN إن كان مفعّلًا.</p>
                             </div>
                         </div>
                     </div>
@@ -1219,7 +1299,7 @@
                 </div>
             </div>
             <!-- إحصاءات هذا المحل وحده -->
-            <div class="grid grid-cols-4 gap-2 p-3 bg-amber-50 border-b border-amber-100 shrink-0 text-center">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 bg-amber-50 border-b border-amber-100 shrink-0 text-center">
                 <div class="bg-white rounded-lg py-2 border border-amber-100">
                     <p class="text-[10px] text-gray-500 font-bold">الأجهزة</p>
                     <p class="font-bold text-blue-700" id="sd-devices">0</p>
@@ -1658,8 +1738,16 @@
 
         // Utilities
         let toastHideTimer = null;
+        let _pendingToast = null;   // توست مؤجّل: لا يُسقط زر «تراجع» توست عابر
         function showToast(msg, type = 'success', action) {
             const toast = document.getElementById('toast');
+            // إن كان توست «تراجع» ظاهرًا الآن ← نؤجل أي توست آخر حتى لا يختفي الزر قبل أن يضغطه المستخدم
+            const curBtn = document.getElementById('toast-action');
+            const actionVisible = !!(curBtn && toast && !toast.classList.contains('opacity-0'));
+            if (actionVisible && !(action && action.label)) {
+                _pendingToast = { msg: msg, type: type, action: action };
+                return;
+            }
             document.getElementById('toast-msg').innerText = msg;
             toast.className = `fixed top-4 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 transform px-6 py-3 rounded-xl shadow-2xl font-bold flex items-center gap-3 text-white ${type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600'}`;
             document.getElementById('toast-icon').className = `fa-solid ${type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-triangle-exclamation' : 'fa-circle-info'} text-xl`;
@@ -1684,11 +1772,18 @@
         function hideToast() {
             clearTimeout(toastHideTimer);
             const toast = document.getElementById('toast');
-            if (!toast) return;
-            toast.classList.remove('translate-y-0', 'opacity-100');
-            toast.classList.add('-translate-y-full', 'opacity-0');
-            const btn = document.getElementById('toast-action');
-            if (btn) setTimeout(() => btn.remove(), 300);
+            if (toast) {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('-translate-y-full', 'opacity-0');
+                const btn = document.getElementById('toast-action');
+                if (btn) setTimeout(() => btn.remove(), 300);
+            }
+            // إظهار أي توست كان مؤجّلًا خلف زر «تراجع»
+            if (_pendingToast) {
+                const p = _pendingToast;
+                _pendingToast = null;
+                setTimeout(() => showToast(p.msg, p.type, p.action), 350);
+            }
         }
 
         // Undo delete: remove item, keep a restore closure for the toast action
@@ -1765,8 +1860,8 @@
             if(tabId === 'dashboard') updateDashboardStats();
             if(tabId === 'customers') renderCustomers();
             if(tabId === 'shops') renderShops();
-            if(tabId === 'inventory') { isLowStockFilter = false; renderInventory(); }
-            if(tabId === 'finances') renderMonthlyProfit();   // يُعاد الرسم عند ظهور التبويب لضبط حجم الرسم
+            if(tabId === 'inventory') { isLowStockFilter = false; renderInventory(); renderSalesChart(); }
+            if(tabId === 'finances') { renderMonthlyProfit(); renderSalesChart(); }   // يُعاد الرسم عند ظهور التبويب لضبط حجم الرسم
         }
 
         // --- البحث العام الواحد: زبون، جهاز، صنف، باركود ---
@@ -1836,6 +1931,63 @@
                     if (el) { el.value = term; renderShops(); }
                 }
             }, 150);
+        }
+
+        // ===== الوضع الليلي =====
+        function applyTheme() {
+            let dark = false;
+            try { dark = localStorage.getItem('power_theme') === 'dark'; } catch (e) {}
+            document.documentElement.classList.toggle('dark', dark);
+            if (document.body) document.body.classList.toggle('dark', dark);
+            const ic = document.getElementById('theme-icon'); if (ic) ic.className = dark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+            const tg = document.getElementById('theme-toggle'); if (tg) tg.checked = dark;
+        }
+        function setTheme(mode) {
+            const dark = mode === 'dark';
+            try { localStorage.setItem('power_theme', dark ? 'dark' : 'light'); } catch (e) {}
+            applyTheme();
+            showToast(dark ? 'تم تفعيل الوضع الليلي 🌙' : 'تم تفعيل الوضع النهاري ☀️', 'info');
+        }
+        function toggleTheme() { setTheme(document.body && document.body.classList.contains('dark') ? 'light' : 'dark'); }
+
+        // ===== صلاحيات الدخول: مالك / فني =====
+        const HIDDEN_TABS_TECH = ['shops', 'finances', 'settings'];
+        function currentRole() { try { return localStorage.getItem('power_role') === 'tech' ? 'tech' : 'owner'; } catch (e) { return 'owner'; } }
+        function applyRole() {
+            const isTech = currentRole() === 'tech';
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                const t = b.getAttribute('data-tab');
+                b.classList.toggle('hidden', isTech && HIDDEN_TABS_TECH.indexOf(t) >= 0);
+            });
+            if (document.body) document.body.classList.toggle('tech-role', isTech);
+            const st = document.getElementById('role-status');
+            if (st) {
+                st.textContent = isTech ? 'فني (محدود)' : 'مالك (كامل)';
+                st.className = 'text-xs font-bold px-2 py-1 rounded ' + (isTech ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700');
+            }
+            const ob = document.getElementById('role-owner-btn'), tb = document.getElementById('role-tech-btn');
+            if (ob) ob.className = `flex-1 px-3 py-2 rounded-lg font-bold text-sm transition ${!isTech ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'}`;
+            if (tb) tb.className = `flex-1 px-3 py-2 rounded-lg font-bold text-sm transition ${isTech ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'}`;
+            // إن كان التبويب الحالي مخفيًا في وضع الفني ← انتقل لورشة الصيانة
+            const active = document.querySelector('.tab-content.active');
+            if (isTech && active && HIDDEN_TABS_TECH.indexOf(active.id) >= 0) switchTab('repairs');
+        }
+        function setRole(role) {
+            if (role === currentRole()) { showToast(role === 'tech' ? 'وضع الفني مفعّل بالفعل' : 'وضع المالك مفعّل بالفعل', 'info'); return; }
+            if (role === 'owner') {
+                if (pinHash) {
+                    const v = window.prompt('أدخل رمز المالك (PIN) للعودة إلى الوضع الكامل:');
+                    if (v === null) return;
+                    if (hashPin(v) !== pinHash) { showToast('رمز PIN غير صحيح', 'error'); return; }
+                }
+                try { localStorage.setItem('power_role', 'owner'); } catch (e) {}
+                applyRole();
+                showToast('تم تفعيل وضع المالك — كل الأقسامظاهرة', 'success');
+            } else {
+                try { localStorage.setItem('power_role', 'tech'); } catch (e) {}
+                applyRole();
+                showToast('وضع الفني: الصيانة والمستودع والزبائن فقط', 'info');
+            }
         }
 
         function togglePrivacy() {
@@ -3773,7 +3925,7 @@
             document.getElementById('cart-customer-name').value = '';
             const discInput = document.getElementById('cart-discount');
             if (discInput) discInput.value = '0';
-            renderInventory(); renderDebts(); renderSales(); renderCustomers(); updateDashboardStats(); refreshShopDetail(); refreshCustomerDetail();
+            renderInventory(); renderDebts(); renderSales(); renderSalesChart(); renderCustomers(); updateDashboardStats(); refreshShopDetail(); refreshCustomerDetail();
             closeModal('modal-cart');
             showToast(wasCredit ? 'تمت المحاسبة (آجل) — سُجّلت ذمة للزبون' : 'تمت المحاسبة بنجاح', 'success');
             if (wantPrint) printSalesInvoice(sale.id);
@@ -3896,6 +4048,75 @@
             if (from) from.value = '';
             if (to) to.value = '';
             renderSales();
+        }
+
+        // --- منحنى المبيعات اليومية (آخر 14 يومًا) ---
+        let salesChartInstance = null;
+        let salesChartMode = 'total';   // 'total' = المبالغ | 'count' = عدد الفواتير
+        function setSalesChartMode(mode) {
+            salesChartMode = mode === 'count' ? 'count' : 'total';
+            const bt = document.getElementById('sales-chart-mode-total');
+            const bc = document.getElementById('sales-chart-mode-count');
+            if (bt) { bt.className = `text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition ${salesChartMode === 'total' ? 'bg-purple-600 text-white' : 'bg-white text-purple-700 border border-purple-200'}`; }
+            if (bc) { bc.className = `text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition ${salesChartMode === 'count' ? 'bg-purple-600 text-white' : 'bg-white text-purple-700 border border-purple-200'}`; }
+            renderSalesChart();
+        }
+        function lastNDays(n) {
+            const out = [];
+            for (let i = n - 1; i >= 0; i--) {
+                const d = new Date(); d.setDate(d.getDate() - i);
+                out.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'));
+            }
+            return out;
+        }
+        function renderSalesChart() {
+            const canvas = document.getElementById('salesChart');
+            const empty = document.getElementById('sales-chart-empty');
+            if (!canvas || typeof Chart === 'undefined') return;
+            const days = lastNDays(14);
+            const today = days[days.length - 1];
+            const byDay = {};
+            days.forEach(d => byDay[d] = { total: 0, count: 0 });
+            window.globalSales.forEach(s => {
+                const k = s.date || '';
+                if (byDay[k]) { byDay[k].total += Number(s.total) || 0; byDay[k].count += 1; }
+            });
+            const sumRange = arr => arr.reduce((a, d) => a + byDay[d].total, 0);
+            const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setTxt('sc-today', (byDay[today] ? byDay[today].total : 0).toFixed(2));
+            setTxt('sc-week', sumRange(days.slice(-7)).toFixed(2));
+            setTxt('sc-two-weeks', sumRange(days).toFixed(2));
+
+            const hasData = days.some(d => byDay[d].count > 0);
+            if (empty) empty.classList.toggle('hidden', hasData);
+            canvas.parentElement.classList.toggle('hidden', !hasData);
+            if (!hasData) { if (salesChartInstance) { salesChartInstance.destroy(); salesChartInstance = null; } return; }
+
+            const values = days.map(d => salesChartMode === 'count' ? byDay[d].count : Math.round(byDay[d].total * 100) / 100);
+            const labels = days.map(d => d.substring(5));
+            if (salesChartInstance) salesChartInstance.destroy();
+            salesChartInstance = new Chart(canvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: salesChartMode === 'count' ? 'عدد الفواتير' : 'مبيعات (د.أ)',
+                        data: values,
+                        backgroundColor: 'rgba(139, 92, 246, .65)',
+                        borderColor: '#7c3aed',
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip: { rtl: true, textDirection: 'rtl' } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { precision: 0 } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
         }
 
         // --- Repairs Logic ---
@@ -5822,6 +6043,8 @@
             console.log("App loaded. Initializing Data.");
             checkAppUpdate();   // حماية البيانات: نسخة احتياطية تلقائية عند تحديث التطبيق
             loadFromLocal();
+            applyTheme();   // الوضع الليلي (حسب اختيار المستخدم)
+            applyRole();    // صلاحية الدخول: مالك / فني
             syncInit();   // المزامنة السحابية (إن كان الربط مفعّلًا)
 
             // PIN lock on open
@@ -5876,6 +6099,30 @@
                 clearInterval(oaTimer);
                 setTimeout(() => maybeShowOverdueAlert(), 800);
             }, 2000);
+
+            // زر تثبيت التطبيق على الشاشة الرئيسية (PWA) — يظهر فقط حين يدعمه المتصفح
+            let _installPrompt = null;
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                _installPrompt = e;
+                const ib = document.getElementById('install-pwa-btn');
+                if (ib) ib.classList.remove('hidden');
+            });
+            const installBtn = document.getElementById('install-pwa-btn');
+            if (installBtn) installBtn.addEventListener('click', async () => {
+                if (!_installPrompt) return;
+                _installPrompt.prompt();
+                try {
+                    const res = await _installPrompt.userChoice;
+                    showToast(res.outcome === 'accepted' ? 'تم تثبيت التطبيق على جهازك ✓' : 'لم يُثبَّت التطبيق', res.outcome === 'accepted' ? 'success' : 'info');
+                } catch (e) {}
+                _installPrompt = null;
+                installBtn.classList.add('hidden');
+            });
+            window.addEventListener('appinstalled', () => {
+                const ib = document.getElementById('install-pwa-btn');
+                if (ib) ib.classList.add('hidden');
+            });
 
             // Close cart search dropdown on outside click
             document.addEventListener('click', (e) => {
