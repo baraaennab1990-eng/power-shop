@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>الخروبة | نظام إدارة المحل</title>
     <!-- مكتبات محلية (تعمل بدون إنترنت — جاهزة للتشغيل من اليو إس بي) -->
     <script src="lib/tailwind.js"></script>
@@ -100,10 +100,32 @@
             /* مساحة أمان أسفل الشاشة (أزرار الجوال/النوتش) */
             nav { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
             /* أهداف لمس أكبر للإبهام */
-            .tab-btn { min-height: 46px; }
+            .tab-btn { min-height: 52px; }
             button, a { -webkit-tap-highlight-color: transparent; }
-            /* رأس النوافذ الطويلة لا يطول أكثر من اللازم */
-            .fixed.inset-0 > div { max-height: 92vh; }
+            /* رأس الصفحة: العنوان والأيقونات في صف والبحث في صف تحته */
+            header { flex-wrap: wrap; gap: 6px; padding: 10px 10px calc(8px + env(safe-area-inset-top)) !important; }
+            header #page-title { font-size: 16px !important; }
+            header > div.relative { flex: 1 1 100%; order: 3; max-width: 100% !important; }
+            header > button { min-width: 42px; min-height: 42px; border-radius: 10px; }
+            /* المساحة السفلية للمحتوى فوق شريط التنقل + منع السحب للتحديث بالخطأ */
+            main > div.flex-1 { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)) !important; overscroll-behavior: contain; }
+            /* حقول أكبر + مقاس16px يمنع تكبير iOS التلقائي أثناء الكتابة */
+            input:not([type="checkbox"]):not([type="radio"]), select, textarea { min-height: 44px; font-size: 16px; }
+            td button { min-height: 40px; }
+            /* زر تثبيت التطبيق يصبح زرًا عائمًا فوق الشريط السفلي */
+            #install-pwa-btn { position: fixed; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 45; width: auto !important; min-height: 44px; margin: 0 !important; padding: 11px 16px; flex-direction: row; gap: 8px; border-radius: 999px; box-shadow: 0 8px 18px rgba(0,0,0,.28); }
+            /* شريط التنقل: مؤشر ذهبي واضح فوق التبويب الحالي */
+            nav .tab-btn.active { background: #1d4ed8 !important; color: #fff !important; position: relative; }
+            nav .tab-btn.active::after { content: ''; position: absolute; top: 0; right: 18%; left: 18%; height: 3px; border-radius: 0 0 4px 4px; background: #fbbf24; }
+            /* النوافذ تصبح «ورقة سفلية» تسحبها بسهولة بالإبهام */
+            .fixed.inset-0 { align-items: flex-end !important; padding: 0 !important; }
+            .fixed.inset-0 > div { width: 100% !important; max-width: 100% !important; border-radius: 18px 18px 0 0 !important; max-height: 92vh; overflow-y: auto; box-shadow: 0 -8px 24px rgba(0,0,0,.3); }
+            /* الماسح بالكاميرا يبقى في منتصف الشاشة */
+            #modal-scanner { align-items: center !important; padding: 1rem !important; }
+            #modal-scanner > div { width: auto !important; max-width: 100% !important; border-radius: 18px !important; }
+            /* نقطة البيع: ملء الشاشة بالكامل */
+            #modal-cart { padding: 0 !important; align-items: stretch !important; }
+            #modal-cart > div { height: 100%; max-height: 100vh !important; border-radius: 0 !important; }
         }
     </style>
 </head>
@@ -1848,6 +1870,11 @@
         }
 
         function switchTab(tabId) {
+            // الجوال: عودة إلى أعلى القسم عند تغيير التبويب + إغلاق نتائج البحث العام
+            const scroller = document.querySelector('main > div.flex-1');
+            if (scroller) scroller.scrollTop = 0;
+            document.getElementById('global-search-results')?.classList.add('hidden');
+
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active', 'bg-blue-800', 'text-white'));
             
@@ -2146,19 +2173,19 @@
 
             window.globalSales.forEach(s => {
                 if (s.date === todayStr) {
-                    if (s.payment === 'credit') creditSales += Number(s.total);
-                    else cashSales += Number(s.total);
+                    if (s.payment === 'credit') creditSales += Number(s.total) || 0;
+                    else cashSales += Number(s.total) || 0;
                 }
             });
             window.globalRepairs.forEach(r => {
                 const d = r.deliveryDate || (r.status === 'تم التسليم' ? r.date : null);
                 if (r.status === 'تم التسليم' && d === todayStr) {
-                    if (r.payment === 'credit') creditRepairs += Number(r.price);
-                    else cashRepairs += Number(r.price);
+                    if (r.payment === 'credit') creditRepairs += Number(r.price) || 0;
+                    else cashRepairs += Number(r.price) || 0;
                 }
             });
-            window.globalFinances.forEach(e => { if (e.date === todayStr) totalExp += Number(e.amount); });
-            window.globalPurchases.forEach(p => { if (p.date === todayStr && p.payment !== 'credit') cashPurchases += Number(p.total); });
+            window.globalFinances.forEach(e => { if (e.date === todayStr) totalExp += Number(e.amount) || 0; });
+            window.globalPurchases.forEach(p => { if (p.date === todayStr && p.payment !== 'credit') cashPurchases += Number(p.total) || 0; });
 
             return { todayStr, cashSales, creditSales, cashRepairs, creditRepairs, totalExp, cashPurchases };
         }
@@ -2661,33 +2688,33 @@
                 const dstr = r.deliveryDate || r.date;
                 const itemDate = new Date(dstr);
                 if (itemDate >= startDate && itemDate <= endDate) {
-                    totalRevenue += Number(r.price);
-                    totalCost += Number(r.cost);
+                    totalRevenue += Number(r.price) || 0;
+                    totalCost += Number(r.cost) || 0;
                 }
-                if (dstr === todayStr && r.payment !== 'credit') todayCash += Number(r.price);
+                if (dstr === todayStr && r.payment !== 'credit') todayCash += Number(r.price) || 0;
             });
 
             // POS Sales
             window.globalSales.forEach(s => {
                 const itemDate = new Date(s.date);
                 if (itemDate >= startDate && itemDate <= endDate) {
-                    totalRevenue += Number(s.total);
-                    totalCost += Number(s.cost);
+                    totalRevenue += Number(s.total) || 0;
+                    totalCost += Number(s.cost) || 0;
                 }
-                if (s.date === todayStr && s.payment !== 'credit') todayCash += Number(s.total);
+                if (s.date === todayStr && s.payment !== 'credit') todayCash += Number(s.total) || 0;
             });
 
             window.globalFinances.forEach(e => {
                 const itemDate = new Date(e.date);
                 if (itemDate >= startDate && itemDate <= endDate) {
-                    totalExpenses += Number(e.amount);
+                    totalExpenses += Number(e.amount) || 0;
                 }
-                if (e.date === todayStr) todayCash -= Number(e.amount);
+                if (e.date === todayStr) todayCash -= Number(e.amount) || 0;
             });
 
             // Cash purchases take money out of the drawer
             window.globalPurchases.forEach(p => {
-                if (p.payment !== 'credit' && p.date === todayStr) todayCash -= Number(p.total);
+                if (p.payment !== 'credit' && p.date === todayStr) todayCash -= Number(p.total) || 0;
             });
 
             const profit = totalRevenue - totalCost - totalExpenses;
@@ -3066,9 +3093,9 @@
                 labels.push(dayNames[d.getDay()]);
                 let dayTotal = 0;
                 window.globalRepairs.forEach(r => {
-                    if (r.status === 'تم التسليم' && (r.deliveryDate || r.date) === key) dayTotal += Number(r.price);
+                    if (r.status === 'تم التسليم' && (r.deliveryDate || r.date) === key) dayTotal += Number(r.price) || 0;
                 });
-                window.globalSales.forEach(s => { if (s.date === key) dayTotal += Number(s.total); });
+                window.globalSales.forEach(s => { if (s.date === key) dayTotal += Number(s.total) || 0; });
                 data.push(dayTotal);
             }
 
@@ -4654,8 +4681,8 @@
             } else {
                 list.innerHTML = sorted.map(e => {
                     if ((e.date || '').startsWith(monthPrefix)) {
-                        mTotal += Number(e.amount);
-                        if (e.personal) mPersonal += Number(e.amount);
+                        mTotal += Number(e.amount) || 0;
+                        if (e.personal) mPersonal += Number(e.amount) || 0;
                     }
                     return `
                 <li class="p-3 flex justify-between items-center hover:bg-gray-50">
