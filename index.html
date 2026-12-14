@@ -1173,6 +1173,61 @@
         </div>
     </div>
 
+    <!-- Modal: ملف المحل الكامل (تعلقاته منفصلة عن بقية المحلات) -->
+    <div id="modal-shop-detail" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-amber-600 p-4 flex justify-between items-center text-white shrink-0 gap-3">
+                <h3 id="sd-title" class="font-bold truncate">—</h3>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a id="sd-wa" href="#" target="_blank" rel="noopener" class="hidden bg-white/20 hover:bg-white/30 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition"><i class="fa-brands fa-whatsapp ml-1"></i> واتساب المحل</a>
+                    <button onclick="closeModal('modal-shop-detail')" class="text-white/80 hover:text-white" aria-label="إغلاق"><i class="fa-solid fa-times text-xl"></i></button>
+                </div>
+            </div>
+            <!-- إحصاءات هذا المحل وحده -->
+            <div class="grid grid-cols-4 gap-2 p-3 bg-amber-50 border-b border-amber-100 shrink-0 text-center">
+                <div class="bg-white rounded-lg py-2 border border-amber-100">
+                    <p class="text-[10px] text-gray-500 font-bold">الأجهزة</p>
+                    <p class="font-bold text-blue-700" id="sd-devices">0</p>
+                </div>
+                <div class="bg-white rounded-lg py-2 border border-amber-100">
+                    <p class="text-[10px] text-gray-500 font-bold">إنفاق مُسلَّم</p>
+                    <p class="font-bold text-emerald-700 sensitive-data"><span id="sd-spent">0</span></p>
+                </div>
+                <div class="bg-white rounded-lg py-2 border border-amber-100">
+                    <p class="text-[10px] text-gray-500 font-bold">الذمة</p>
+                    <p class="font-bold text-amber-700 sensitive-data"><span id="sd-debt">0</span></p>
+                </div>
+                <div class="bg-white rounded-lg py-2 border border-amber-100">
+                    <p class="text-[10px] text-gray-500 font-bold">المبيعات</p>
+                    <p class="font-bold text-purple-700 sensitive-data"><span id="sd-sales">0</span></p>
+                </div>
+            </div>
+            <div class="p-4 space-y-4 overflow-y-auto flex-1 text-sm">
+                <!-- أجهزة هذا المحل -->
+                <section>
+                    <h4 class="font-bold text-gray-700 mb-2 text-xs uppercase tracking-wide"><i class="fa-solid fa-mobile-screen text-blue-500 ml-1"></i> أجهزة المحل <span id="sd-devices-count" class="text-gray-400 font-normal"></span></h4>
+                    <ul id="sd-devices-list" class="divide-y divide-gray-100 border border-gray-100 rounded-lg overflow-hidden"><!-- Populated via JS --></ul>
+                </section>
+                <!-- ذمم هذا المحل -->
+                <section>
+                    <h4 class="font-bold text-gray-700 mb-2 text-xs uppercase tracking-wide"><i class="fa-solid fa-hand-holding-dollar text-amber-500 ml-1"></i> ذمم المحل <span id="sd-debts-count" class="text-gray-400 font-normal"></span>
+                        <button onclick="openShopDebt()" class="float-left bg-amber-100 hover:bg-amber-200 text-amber-700 px-2 py-0.5 rounded text-[10px] font-bold transition"><i class="fa-solid fa-plus ml-1"></i> إضافة ذمة</button>
+                    </h4>
+                    <ul id="sd-debts-list" class="divide-y divide-gray-100 border border-gray-100 rounded-lg overflow-hidden"><!-- Populated via JS --></ul>
+                </section>
+                <!-- مبيعات هذا المحل (POS) -->
+                <section>
+                    <h4 class="font-bold text-gray-700 mb-2 text-xs uppercase tracking-wide"><i class="fa-solid fa-cart-shopping text-purple-500 ml-1"></i> مبيعات المحل <span id="sd-sales-count" class="text-gray-400 font-normal"></span></h4>
+                    <ul id="sd-sales-list" class="divide-y divide-gray-100 border border-gray-100 rounded-lg overflow-hidden"><!-- Populated via JS --></ul>
+                </section>
+            </div>
+            <div class="p-4 border-t bg-gray-50 flex gap-3 shrink-0">
+                <p class="flex-1 text-[11px] text-gray-500 self-center"><i class="fa-solid fa-circle-info ml-1"></i> كل ما في هذه النافذة يخص هذا المحل فقط.</p>
+                <button onclick="closeModal('modal-shop-detail')" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-6 py-2 rounded-lg font-bold transition">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal: Periodic Stocktake + Archive -->
     <div id="modal-stocktake" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]">
@@ -3618,7 +3673,7 @@
             document.getElementById('cart-customer-name').value = '';
             const discInput = document.getElementById('cart-discount');
             if (discInput) discInput.value = '0';
-            renderInventory(); renderDebts(); renderSales(); renderCustomers(); updateDashboardStats();
+            renderInventory(); renderDebts(); renderSales(); renderCustomers(); updateDashboardStats(); refreshShopDetail();
             closeModal('modal-cart');
             showToast(wasCredit ? 'تمت المحاسبة (آجل) — سُجّلت ذمة للزبون' : 'تمت المحاسبة بنجاح', 'success');
             if (wantPrint) printSalesInvoice(sale.id);
@@ -3929,7 +3984,7 @@
                 if (!r.deliveryDate) r.deliveryDate = getTodayStr();
                 showToast('تم تحديد الجهاز كـ "مُسلَّم" — يُحسب في إيرادات اليوم', 'info');
             }
-            saveToLocal(); renderRepairs(); renderCustomers(); updateDashboardStats();
+            saveToLocal(); renderRepairs(); renderCustomers(); updateDashboardStats(); refreshShopDetail();
         }
 
         function setRepairFilter(status) {
@@ -4306,7 +4361,7 @@
             const phone = (document.getElementById('debt-phone')?.value || '').trim();
             if(!name || isNaN(amount) || !date) return showToast('بيانات غير مكتملة', 'error');
             window.globalDebts.push({ id: Date.now().toString(), name, amount, date, phone });
-            saveToLocal(); renderDebts(); renderCustomers(); renderShops(); updateDashboardStats();
+            saveToLocal(); renderDebts(); renderCustomers(); renderShops(); updateDashboardStats(); refreshShopDetail();
             closeModal('modal-debt'); document.getElementById('debt-name').value=''; document.getElementById('debt-amount').value=''; document.getElementById('debt-date').value=''; if(document.getElementById('debt-phone')) document.getElementById('debt-phone').value='';
         }
         function deleteDebt(id) {
@@ -4316,7 +4371,7 @@
                 const r = window.globalRepairs.find(x => x.id === d.repairId);
                 if (r) { r.payment = 'cash'; saveToLocal(); renderRepairs(); }
             }
-            deleteWithUndo('globalDebts', id, () => { renderDebts(); renderCustomers(); updateDashboardStats(); });
+            deleteWithUndo('globalDebts', id, () => { renderDebts(); renderCustomers(); updateDashboardStats(); refreshShopDetail(); });
         }
         function remindDebt(id) {
             const d = window.globalDebts.find(x => x.id === id);
@@ -4365,10 +4420,10 @@
                     const r = window.globalRepairs.find(x => x.id === d.repairId);
                     if (r) { r.payment = 'cash'; saveToLocal(); renderRepairs(); }
                 }
-                deleteWithUndo('globalDebts', d.id, () => { renderDebts(); renderCustomers(); renderShops(); updateDashboardStats(); });
+                deleteWithUndo('globalDebts', d.id, () => { renderDebts(); renderCustomers(); renderShops(); updateDashboardStats(); refreshShopDetail(); });
                 showToast('تم السداد الكامل للذمة ✓', 'success');
             } else {
-                saveToLocal(); renderDebts(); renderCustomers(); renderShops(); updateDashboardStats();
+                saveToLocal(); renderDebts(); renderCustomers(); renderShops(); updateDashboardStats(); refreshShopDetail();
                 showToast(`دُفع ${amt.toFixed(2)} د.أ — المتبقي على ${d.name}: ${d.amount.toFixed(2)} د.أ`, 'success');
             }
         }
@@ -4495,12 +4550,14 @@
             saveToLocal(); renderShops();
             showToast('تم حذف المحل', 'success');
         }
+        // مطابقة أسماء المحلات بتسامح (تباعد أحرف/مسافات) حتى لا تختلط تعلقات المحلات
+        const shopNameEq = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
         function shopStats(name) {
-            const repairs = window.globalRepairs.filter(r => r.customerName === name);
+            const repairs = window.globalRepairs.filter(r => shopNameEq(r.customerName, name));
             const delivered = repairs.filter(r => r.status === 'تم التسليم');
             const spent = delivered.reduce((s, r) => s + (Number(r.price) || 0), 0);
-            const debt = window.globalDebts.filter(d => d.name === name).reduce((s, d) => s + (Number(d.amount) || 0), 0);
-            const phone = (window.globalShops || []).find(s => s.name === name)?.phone ||
+            const debt = window.globalDebts.filter(d => shopNameEq(d.name, name)).reduce((s, d) => s + (Number(d.amount) || 0), 0);
+            const phone = ((window.globalShops || []).find(s => shopNameEq(s.name, name)) || {}).phone ||
                 (repairs.find(r => r.phone && r.phone !== '-')?.phone || '');
             return { repairs, spent, debt, phone };
         }
@@ -4509,6 +4566,131 @@
             repairSearch = name;
             const si = document.getElementById('search-repairs');
             if (si) { si.value = name; renderRepairs(); }
+        }
+
+        // ===== ملف المحل الكامل: كل تعلقاته في نافذة واحدة منفصلة عن بقية المحلات =====
+        let sdShopName = '';
+        function openShopDetail(name) {
+            sdShopName = name;
+            renderShopDetail();
+            openModal('modal-shop-detail');
+        }
+        function refreshShopDetail() {
+            // يُستدعى بعد أي تعديل (حالة جهاز، سداد ذمة...) — يعمل فقط والملف مفتوح
+            const m = document.getElementById('modal-shop-detail');
+            if (!m || m.classList.contains('hidden') || !sdShopName) return;
+            renderShopDetail();
+        }
+        // إضافة ذمة يدويّة مربوطة بهذا المحل فقط
+        function openShopDebt() {
+            const st = shopStats(sdShopName);
+            const n = document.getElementById('debt-name'); if (n) n.value = sdShopName;
+            const p = document.getElementById('debt-phone'); if (p) p.value = st.phone || '';
+            const d = document.getElementById('debt-date'); if (d && !d.value) d.value = getTodayStr();
+            openModal('modal-debt');
+            const a = document.getElementById('debt-amount'); if (a) setTimeout(() => a.focus(), 100);
+        }
+        function renderShopDetail() {
+            const name = sdShopName;
+            if (!name) return;            const st = shopStats(name);
+            const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+
+            // ربط ذمم المحل برقم هاتفه (إن وُجد) لتعمل التذكيرات عبر واتساب
+            let linked = false;
+            window.globalDebts.forEach(d => {
+                if (shopNameEq(d.name, name) && !d.phone && st.phone) { d.phone = st.phone; linked = true; }
+            });
+            if (linked) saveToLocal();
+
+            // مبيعات هذا المحل فقط (POS — الزبون المسجّل عند البيع)
+            const sales = window.globalSales.filter(s => shopNameEq(s.customer, name))
+                .sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
+            const salesTotal = sales.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+            const debts = window.globalDebts.filter(d => shopNameEq(d.name, name));
+
+            // الترويسة + الواتساب
+            document.getElementById('sd-title').innerHTML = `<i class="fa-solid fa-store ml-2"></i> ${esc(name)}`;
+            const wa = document.getElementById('sd-wa');
+            if (st.phone) {
+                const intl = st.phone.startsWith('0') ? '962' + st.phone.substring(1) : st.phone;
+                wa.href = `https://wa.me/${intl}`;
+                wa.classList.remove('hidden');
+            } else wa.classList.add('hidden');
+
+            // الإحصاءات (له وحده)
+            setText('sd-devices', st.repairs.length);
+            setText('sd-spent', st.spent.toFixed(2));
+            setText('sd-debt', st.debt.toFixed(2));
+            setText('sd-sales', salesTotal.toFixed(2));
+            setText('sd-devices-count', st.repairs.length ? `(${st.repairs.length})` : '');
+            setText('sd-debts-count', debts.length ? `(${debts.length})` : '');
+            setText('sd-sales-count', sales.length ? `(${sales.length})` : '');
+
+            // --- أجهزة المحل ---
+            const dl = document.getElementById('sd-devices-list');
+            const statusOpt = s => ['قيد الانتظار', 'قيد العمل', 'جاهز', 'تم التسليم'].map(o =>
+                `<option value="${o}" ${s === o ? 'selected' : ''}>${o}</option>`).join('');
+            const getStatusColor = s => s === 'تم التسليم' ? 'bg-green-100 text-green-800' : s === 'قيد العمل' ? 'bg-blue-100 text-blue-800' : s === 'جاهز' ? 'bg-purple-100 text-purple-800' : 'bg-gray-100 text-gray-800';
+            if (!st.repairs.length) {
+                dl.innerHTML = `<li class="p-4 text-center text-gray-400 text-xs">لا أجهزة مسجّلة لهذا المحل بعد.</li>`;
+            } else {
+                dl.innerHTML = [...st.repairs].sort((a, b) => (b.id + '').localeCompare(a.id + '')).map(r => `
+                <li class="p-2.5 flex justify-between items-center gap-2 hover:bg-gray-50">
+                    <div class="min-w-0">
+                        <div class="font-bold text-gray-800 truncate text-[13px]">${esc(r.device)}${r.payment === 'credit' ? ' <span class="text-[9px] font-bold bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded">آجل</span>' : ''}</div>
+                        <div class="text-[11px] text-gray-400 truncate">${esc(r.issue || '')} • ${esc(r.date)}${r.deliveryDate ? ' → ' + esc(r.deliveryDate) : ''}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="font-bold text-blue-700 text-xs sensitive-data">${(Number(r.price) || 0).toFixed(2)}</span>
+                        <select onchange="updateRepairStatus('${r.id}', this.value)" aria-label="حالة الجهاز" class="${getStatusColor(r.status)} px-1.5 py-1 rounded text-[11px] font-bold border-none outline-none cursor-pointer">${statusOpt(r.status)}</select>
+                        ${(r.phone && r.phone !== '-') ? `<button onclick="sendWhatsApp('${r.id}')" class="text-green-600 hover:text-green-800 bg-green-50 p-1.5 rounded" title="واتساب"><i class="fa-brands fa-whatsapp text-xs"></i></button>` : ''}
+                        <button onclick="printRepairInvoice('${r.id}')" class="text-gray-500 hover:text-gray-800 bg-gray-100 p-1.5 rounded" title="طباعة"><i class="fa-solid fa-print text-xs"></i></button>
+                        <button onclick="openRepairModal('${r.id}')" class="text-blue-600 hover:text-blue-800 bg-blue-50 p-1.5 rounded" title="تعديل"><i class="fa-solid fa-pen text-xs"></i></button>
+                    </div>
+                </li>`).join('');
+            }
+
+            // --- ذمم المحل ---
+            const dbl = document.getElementById('sd-debts-list');
+            if (!debts.length) {
+                dbl.innerHTML = `<li class="p-4 text-center text-gray-400 text-xs">لا ذمم قائمة — هذا المحل لا عليه شيء ✓</li>`;
+            } else {
+                const today = new Date(); today.setHours(0, 0, 0, 0);
+                dbl.innerHTML = debts.map(d => {
+                    const overdue = d.date && new Date(d.date) < today;
+                    return `
+                <li class="p-2.5 flex justify-between items-center gap-2 ${overdue ? 'bg-red-50 border-r-2 border-red-400' : ''} hover:bg-gray-50">
+                    <div class="min-w-0">
+                        <div class="font-bold text-gray-800 text-[13px] sensitive-data">${(Number(d.amount) || 0).toFixed(2)} د.أ ${d.repairId ? '<span class="text-[9px] font-bold bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded">صيانة</span>' : d.saleId ? '<span class="text-[9px] font-bold bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded">بيع</span>' : '<span class="text-[9px] font-bold bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded">يدوي</span>'}</div>
+                        <div class="text-[11px] ${overdue ? 'text-red-600 font-bold' : 'text-gray-400'}">يستحق: ${esc(d.date || '-')}${Number(d.paid) > 0 ? ` • مدفوع: ${Number(d.paid).toFixed(2)}` : ''}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="openPayDebt('${d.id}')" class="text-emerald-700 hover:text-emerald-900 bg-emerald-100 px-2 py-1 rounded text-[11px] font-bold"><i class="fa-solid fa-coins ml-1"></i>تسديد</button>
+                        ${d.phone ? `<button onclick="remindDebt('${d.id}')" class="text-green-600 hover:text-green-800 bg-green-100 px-2 py-1 rounded text-[11px] font-bold" title="تذكير واتساب"><i class="fa-brands fa-whatsapp"></i></button>` : ''}
+                        <button onclick="deleteDebt('${d.id}')" class="text-green-700 hover:text-green-900 bg-green-50 px-2 py-1 rounded text-[11px] font-bold">تم السداد</button>
+                    </div>
+                </li>`;
+                }).join('');
+            }
+
+            // --- مبيعات المحل ---
+            const sl = document.getElementById('sd-sales-list');
+            if (!sales.length) {
+                sl.innerHTML = `<li class="p-4 text-center text-gray-400 text-xs">لا مبيعات مسجّلة باسم هذا المحل. اكتب اسمه في خانة الزبون عند البيع لتظهر هنا.</li>`;
+            } else {
+                sl.innerHTML = sales.map(s => `
+                <li class="p-2.5 flex justify-between items-center gap-2 hover:bg-gray-50">
+                    <div class="min-w-0">
+                        <div class="font-bold text-gray-800 truncate text-[13px]">${esc((s.items || []).map(i => i.name + '×' + i.qty).join('، '))}</div>
+                        <div class="text-[11px] text-gray-400">${esc(s.date)} <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${s.payment === 'credit' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}">${s.payment === 'credit' ? 'آجل' : 'كاش'}</span>${Number(s.discount) > 0 ? ` <span class="text-rose-500 font-bold">خصم ${Number(s.discount).toFixed(2)}</span>` : ''}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="font-bold text-emerald-700 text-xs sensitive-data">${(Number(s.total) || 0).toFixed(2)} د.أ</span>
+                        <button onclick="sendSaleWhatsApp('${s.id}')" class="text-green-600 hover:text-green-800 bg-green-50 p-1.5 rounded" title="مشاركة الفاتورة واتساب"><i class="fa-brands fa-whatsapp text-xs"></i></button>
+                        <button onclick="printSalesInvoice('${s.id}')" class="text-gray-500 hover:text-gray-800 bg-gray-100 p-1.5 rounded" title="طباعة الفاتورة"><i class="fa-solid fa-print text-xs"></i></button>
+                    </div>
+                </li>`).join('');
+            }
         }
         function renderShops() {
             const list = document.getElementById('shops-list');
@@ -4551,6 +4733,7 @@
                         <span class="font-bold text-blue-700 sensitive-data">${st.spent.toFixed(2)} د.أ</span>
                     </div>
                     ${st.debt > 0 ? `<div class="text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-1 rounded mb-2"><i class="fa-solid fa-triangle-exclamation ml-1"></i> ذمة: ${st.debt.toFixed(2)} د.أ</div>` : ''}
+                    <button onclick="openShopDetail('${esc(s.name).replace(/'/g, "&#39;")}')" class="w-full text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-700 py-1.5 rounded transition mb-1.5"><i class="fa-solid fa-folder-open ml-1"></i> تعلقات المحل الكاملة</button>
                     <div class="flex gap-1.5">
                         <button onclick="openShopDevices('${esc(s.name).replace(/'/g, "&#39;")}')" class="flex-1 text-[11px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 py-1.5 rounded transition">الأجهزة</button>
                         ${wa ? `<a href="${wa}" target="_blank" rel="noopener" class="text-[11px] font-bold bg-green-50 hover:bg-green-100 text-green-700 py-1.5 px-2 rounded transition"><i class="fa-brands fa-whatsapp"></i></a>` : ''}
