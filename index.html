@@ -680,6 +680,56 @@
                     </div>
                 </div>
 
+                <!-- Extra Reports: تقارير وتحليلات إضافية (الدفعة 13) -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="bg-indigo-50 border-b border-indigo-100 p-4 flex justify-between items-center gap-2 flex-wrap">
+                        <h3 class="font-bold text-indigo-800"><i class="fa-solid fa-chart-pie text-indigo-600 ml-2"></i> تقارير وتحليلات إضافية</h3>
+                        <div class="flex gap-1.5 shrink-0 flex-wrap items-center">
+                            <select id="extra-report-period" onchange="renderExtraReports()" title="فترة التقرير" class="text-[11px] font-bold border border-indigo-200 bg-white text-indigo-700 px-2 py-1.5 rounded-lg outline-none focus:ring-2 focus:ring-indigo-400">
+                                <option value="7">آخر 7 أيام</option>
+                                <option value="14">آخر 14 يومًا</option>
+                                <option value="30" selected>آخر 30 يومًا</option>
+                                <option value="90">آخر 3 أشهر</option>
+                                <option value="365">آخر سنة</option>
+                            </select>
+                            <button onclick="printExtraReport()" class="text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1.5 rounded-lg transition whitespace-nowrap"><i class="fa-solid fa-print ml-1"></i> طباعة/PDF</button>
+                            <button onclick="shareExtraReportWhatsApp()" class="text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg transition whitespace-nowrap"><i class="fa-brands fa-whatsapp ml-1"></i> واتساب</button>
+                        </div>
+                    </div>
+                    <div class="p-4 space-y-4">
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-center text-xs">
+                            <div class="bg-indigo-50 rounded-lg py-2 border border-indigo-100"><p class="text-[11px] text-gray-500 font-bold">إيراد الفترة</p><p class="font-bold text-indigo-700 sensitive-data"><span id="er-rev">0.00</span> <span class="text-[10px] font-normal">د.أ</span></p></div>
+                            <div class="bg-rose-50 rounded-lg py-2 border border-rose-100"><p class="text-[11px] text-gray-500 font-bold">مصاريف المحل</p><p class="font-bold text-rose-700 sensitive-data"><span id="er-exp">0.00</span> <span class="text-[10px] font-normal">د.أ</span></p></div>
+                            <div class="bg-amber-50 rounded-lg py-2 border border-amber-100"><p class="text-[11px] text-gray-500 font-bold">تكلفة البضاعة</p><p class="font-bold text-amber-700 sensitive-data"><span id="er-cogs">0.00</span> <span class="text-[10px] font-normal">د.أ</span></p></div>
+                            <div class="bg-emerald-50 rounded-lg py-2 border border-emerald-100"><p class="text-[11px] text-gray-500 font-bold">الربح الصافي</p><p class="font-bold text-emerald-700 sensitive-data"><span id="er-profit">0.00</span> <span class="text-[10px] font-normal">د.أ</span></p></div>
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            <div>
+                                <p class="text-xs font-bold text-gray-600 mb-1.5"><i class="fa-solid fa-chart-line text-indigo-500 ml-1"></i> منحنى الربح اليومي</p>
+                                <div class="h-44 w-full"><canvas id="dailyProfitChart"></canvas></div>
+                                <p id="dp-empty" class="hidden text-[11px] text-gray-400 text-center py-3">لا عمليات في هذه الفترة — الرسم يظهر بعد أول عملية.</p>
+                            </div>
+                            <div>
+                                <p class="text-xs font-bold text-gray-600 mb-1.5"><i class="fa-solid fa-chart-pie text-indigo-500 ml-1"></i> توزيع الإيرادات</p>
+                                <div class="h-44 w-full"><canvas id="revenueMixChart"></canvas></div>
+                                <p id="rm-empty" class="hidden text-[11px] text-gray-400 text-center py-3">لا إيرادات مسجّلة في هذه الفترة.</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            <div>
+                                <p class="text-xs font-bold text-gray-600 mb-1.5"><i class="fa-solid fa-medal text-indigo-500 ml-1"></i> أداء الفنيين (ربح الفترة)</p>
+                                <div class="h-44 w-full"><canvas id="techsChart"></canvas></div>
+                                <p id="tc-empty" class="hidden text-[11px] text-gray-400 text-center py-3">لا صيانات مُسلَّمة في هذه الفترة.</p>
+                            </div>
+                            <div>
+                                <p class="text-xs font-bold text-gray-600 mb-1.5"><i class="fa-solid fa-crown text-indigo-500 ml-1"></i> أفضل الأصناف ربحًا</p>
+                                <div class="h-44 w-full"><canvas id="topItemsChart"></canvas></div>
+                                <p id="ti-empty" class="hidden text-[11px] text-gray-400 text-center py-3">لا مبيعات أصناف في هذه الفترة.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Sales Log -->
                 <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
                     <div class="bg-emerald-50 border-b border-emerald-100 p-4 flex justify-between items-center">
@@ -1888,7 +1938,7 @@
             if(tabId === 'customers') renderCustomers();
             if(tabId === 'shops') renderShops();
             if(tabId === 'inventory') { isLowStockFilter = false; renderInventory(); renderSalesChart(); }
-            if(tabId === 'finances') { renderMonthlyProfit(); renderSalesChart(); }   // يُعاد الرسم عند ظهور التبويب لضبط حجم الرسم
+            if(tabId === 'finances') { renderMonthlyProfit(); renderSalesChart(); renderExtraReports(); }   // يُعاد الرسم عند ظهور التبويب لضبط حجم الرسم
         }
 
         // --- البحث العام الواحد: زبون، جهاز، صنف، باركود ---
@@ -4144,6 +4194,259 @@
                     }
                 }
             });
+        }
+
+        // ===== تقارير وتحليلات إضافية (الدفعة 13) =====
+        let extraChart = { dp: null, rm: null, tc: null, ti: null };
+        function destroyExtraChart(key) {
+            if (extraChart[key]) { try { extraChart[key].destroy(); } catch (e) { } extraChart[key] = null; }
+        }
+        function extraReportDays() {
+            const sel = document.getElementById('extra-report-period');
+            const n = Number(sel && sel.value);
+            return (n > 0 && n <= 365) ? n : 30;
+        }
+        // يبني كل أرقام التقرير للفترة المختارة (تاريخيًا، بدون أي حفظ)
+        function computeExtraReport() {
+            const days = extraReportDays();
+            const keys = lastNDays(days);
+            const first = keys[0], last = keys[keys.length - 1];
+            const inRange = d => !!d && d >= first && d <= last;
+            const shopNames = (window.globalShops || []).map(s => s.name);
+            const isShopSale = c => shopNames.some(n => shopNameEq(c, n));
+
+            let rev = 0, cogs = 0, exp = 0, repairRev = 0, salesRetail = 0, salesShop = 0;
+            let salesCount = 0, repairsCount = 0;
+            const byDay = {}; keys.forEach(k => byDay[k] = 0);
+            const techMap = new Map(), itemMap = new Map();
+
+            window.globalRepairs.forEach(r => {
+                if (r.status !== 'تم التسليم') return;
+                const d = String(r.deliveryDate || r.date || '').substring(0, 10);
+                if (!inRange(d)) return;
+                const price = Number(r.price) || 0, cost = Number(r.cost) || 0;
+                rev += price; cogs += cost; repairRev += price; repairsCount++;
+                if (byDay[d] !== undefined) byDay[d] += price - cost;
+                const t = (r.tech || '').trim() || 'غير محدد';
+                if (!techMap.has(t)) techMap.set(t, { name: t, count: 0, rev: 0, profit: 0 });
+                const e = techMap.get(t); e.count++; e.rev += price; e.profit += price - cost;
+            });
+
+            window.globalSales.forEach(s => {
+                const d = String(s.date || '').substring(0, 10);
+                if (!inRange(d)) return;
+                const total = Number(s.total) || 0, cost = Number(s.cost) || 0;
+                rev += total; cogs += cost; salesCount++;
+                if (isShopSale(s.customer)) salesShop += total; else salesRetail += total;
+                if (byDay[d] !== undefined) byDay[d] += total - cost;
+                (s.items || []).forEach(i => {
+                    const name = i.name || 'صنف';
+                    const qty = Number(i.qty) || 0;
+                    const lineRev = (Number(i.price) || 0) * qty;
+                    const inv = window.globalInventory.find(x => x.name === name);
+                    let lineCost;
+                    if (inv && inv.cost !== '' && inv.cost !== undefined && !isNaN(Number(inv.cost))) {
+                        lineCost = (Number(inv.cost) || 0) * qty;
+                    } else {
+                        lineCost = total > 0 ? cost * (lineRev / total) : 0;
+                    }
+                    if (!itemMap.has(name)) itemMap.set(name, { name: name, qty: 0, rev: 0, profit: 0 });
+                    const e = itemMap.get(name); e.qty += qty; e.rev += lineRev; e.profit += lineRev - lineCost;
+                });
+            });
+
+            window.globalFinances.forEach(f => {
+                if (f.personal) return;                       // الصرف الشخصي خارج أرباح المحل
+                const d = String(f.date || '').substring(0, 10);
+                if (!inRange(d)) return;
+                const a = Number(f.amount) || 0;
+                exp += a;
+                if (byDay[d] !== undefined) byDay[d] -= a;
+            });
+
+            return {
+                days: days, first: first, last: last, keys: keys, byDay: byDay,
+                rev: rev, cogs: cogs, exp: exp, profit: rev - cogs - exp,
+                repairRev: repairRev, salesRetail: salesRetail, salesShop: salesShop,
+                salesCount: salesCount, repairsCount: repairsCount,
+                techs: [...techMap.values()].sort((a, b) => b.profit - a.profit).slice(0, 6),
+                items: [...itemMap.values()].sort((a, b) => b.profit - a.profit).slice(0, 8)
+            };
+        }
+        function renderExtraReports() {
+            const r = computeExtraReport();
+            const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setTxt('er-rev', r.rev.toFixed(2));
+            setTxt('er-exp', r.exp.toFixed(2));
+            setTxt('er-cogs', r.cogs.toFixed(2));
+            setTxt('er-profit', r.profit.toFixed(2));
+            if (typeof Chart === 'undefined') return;
+
+            const FONT = { family: 'Noto Sans Arabic' };
+            const showHide = (canvasId, emptyId, has) => {
+                const c = document.getElementById(canvasId), e = document.getElementById(emptyId);
+                if (e) e.classList.toggle('hidden', has);
+                if (c && c.parentElement) c.parentElement.classList.toggle('hidden', !has);
+                return !!c;
+            };
+
+            // 1) منحنى الربح اليومي
+            const hasDP = r.keys.some(k => Math.abs(r.byDay[k]) > 0.001);
+            if (showHide('dailyProfitChart', 'dp-empty', hasDP)) {
+                destroyExtraChart('dp');
+                if (hasDP) extraChart.dp = new Chart(document.getElementById('dailyProfitChart').getContext('2d'), {
+                    type: 'line',
+                    data: {
+                        labels: r.keys.map(k => k.substring(5)),
+                        datasets: [{
+                            label: 'الربح اليومي (د.أ)',
+                            data: r.keys.map(k => Math.round(r.byDay[k] * 100) / 100),
+                            borderColor: '#4f46e5',
+                            backgroundColor: 'rgba(79, 70, 229, 0.12)',
+                            tension: 0.4, fill: true, pointRadius: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { display: false }, tooltip: { rtl: true, textDirection: 'rtl' } },
+                        scales: { y: { ticks: { precision: 0, font: FONT } }, x: { ticks: { font: FONT, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } } }
+                    }
+                });
+            }
+
+            // 2) توزيع الإيرادات (دائرة)
+            const mixLabels = ['صيانة مُسلَّمة', 'مبيعات محلية', 'مبيعات جملة'];
+            const mixValues = [r.repairRev, r.salesRetail, r.salesShop];
+            const mixIdx = mixValues.map((v, i) => i).filter(i => mixValues[i] > 0.001);
+            const hasRM = mixIdx.length > 0;
+            if (showHide('revenueMixChart', 'rm-empty', hasRM)) {
+                destroyExtraChart('rm');
+                if (hasRM) extraChart.rm = new Chart(document.getElementById('revenueMixChart').getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: mixIdx.map(i => mixLabels[i]),
+                        datasets: [{ data: mixIdx.map(i => Math.round(mixValues[i] * 100) / 100), backgroundColor: ['#3b82f6', '#10b981', '#f59e0b'], borderWidth: 2, borderColor: '#fff' }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false, cutout: '55%',
+                        plugins: { legend: { position: 'bottom', labels: { font: FONT, boxWidth: 12 } }, tooltip: { rtl: true, textDirection: 'rtl' } }
+                    }
+                });
+            }
+
+            // 3) أداء الفنيين (أعمدة أفقية)
+            const hasTC = r.techs.length > 0;
+            if (showHide('techsChart', 'tc-empty', hasTC)) {
+                destroyExtraChart('tc');
+                if (hasTC) extraChart.tc = new Chart(document.getElementById('techsChart').getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: r.techs.map(t => t.name),
+                        datasets: [
+                            { label: 'الربح (د.أ)', data: r.techs.map(t => Math.round(t.profit * 100) / 100), backgroundColor: 'rgba(16, 185, 129, 0.75)', borderRadius: 4 },
+                            { label: 'عدد الأجهزة', data: r.techs.map(t => t.count), backgroundColor: 'rgba(59, 130, 246, 0.55)', borderRadius: 4 }
+                        ]
+                    },
+                    options: {
+                        indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { labels: { font: FONT, boxWidth: 12 } }, tooltip: { rtl: true, textDirection: 'rtl' } },
+                        scales: { x: { beginAtZero: true, ticks: { precision: 0, font: FONT } }, y: { ticks: { font: FONT } } }
+                    }
+                });
+            }
+
+            // 4) أفضل الأصناف ربحًا (أعمدة أفقية)
+            const hasTI = r.items.length > 0;
+            if (showHide('topItemsChart', 'ti-empty', hasTI)) {
+                destroyExtraChart('ti');
+                if (hasTI) extraChart.ti = new Chart(document.getElementById('topItemsChart').getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: r.items.map(i => i.name.length > 16 ? i.name.substring(0, 16) + '…' : i.name),
+                        datasets: [{ label: 'الربح (د.أ)', data: r.items.map(i => Math.round(i.profit * 100) / 100), backgroundColor: 'rgba(245, 158, 11, 0.75)', borderRadius: 4 }]
+                    },
+                    options: {
+                        indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { display: false }, tooltip: { rtl: true, textDirection: 'rtl' } },
+                        scales: { x: { beginAtZero: true, ticks: { precision: 0, font: FONT } }, y: { ticks: { font: FONT } } }
+                    }
+                });
+            }
+        }
+        // نص التقرير الجاهز للطباعة أو الواتساب (لا يغيّر أي بيانات)
+        function buildExtraReportText(r) {
+            return [
+                'تقرير ' + SHOP_NAME,
+                'الفترة: ' + r.first + ' إلى ' + r.last + ' (' + r.days + ' يومًا)',
+                'إيراد الفترة: ' + r.rev.toFixed(2) + ' د.أ',
+                '  • صيانة مُسلَّمة: ' + r.repairRev.toFixed(2) + ' د.أ (' + r.repairsCount + ' جهاز)',
+                '  • مبيعات محلية: ' + r.salesRetail.toFixed(2) + ' د.أ (' + r.salesCount + ' فاتورة)',
+                '  • مبيعات جملة: ' + r.salesShop.toFixed(2) + ' د.أ',
+                'تكلفة البضاعة: ' + r.cogs.toFixed(2) + ' د.أ',
+                'مصاريف المحل: ' + r.exp.toFixed(2) + ' د.أ',
+                'الربح الصافي: ' + r.profit.toFixed(2) + ' د.أ',
+                r.techs.length ? 'الفني الأعلى ربحًا: ' + r.techs[0].name + ' (' + r.techs[0].profit.toFixed(2) + ' د.أ، ' + r.techs[0].count + ' جهاز)' : '',
+                r.items.length ? 'الصنف الأعلى ربحًا: ' + r.items[0].name + ' (' + r.items[0].profit.toFixed(2) + ' د.أ)' : '',
+                'صادر بتاريخ ' + getTodayStr()
+            ].filter(Boolean).join('\n');
+        }
+        function shareExtraReportWhatsApp() {
+            const r = computeExtraReport();
+            const url = 'https://wa.me/?text=' + encodeURIComponent(buildExtraReportText(r));
+            try {
+                window.open(url, '_blank');
+                showToast('فُتح واتساب بتقرير الفترة — اختر جهة الاتصال ثم أرسل', 'success');
+            } catch (e) { showToast('تعذر فتح واتساب', 'error'); }
+        }
+        function printExtraReport() {
+            const r = computeExtraReport();
+            const row = (a, b) => `<tr><td style="padding:8px 10px;background:#f9f9f9;font-weight:bold;width:55%;">${a}</td><td style="padding:8px 10px;">${b}</td></tr>`;
+            const th = t => `<tr style="background:#f1f5f9;"><th style="padding:7px;">${t}</th></tr>`;
+            const techRows = r.techs.map(t => `<tr><td style="padding:6px;">${esc(t.name)}</td><td style="padding:6px;">${t.count}</td><td style="padding:6px;">${t.rev.toFixed(2)}</td><td style="padding:6px;font-weight:bold;">${t.profit.toFixed(2)}</td></tr>`).join('');
+            const itemRows = r.items.map(i => `<tr><td style="padding:6px;">${esc(i.name)}</td><td style="padding:6px;">${i.qty}</td><td style="padding:6px;">${i.rev.toFixed(2)}</td><td style="padding:6px;font-weight:bold;">${i.profit.toFixed(2)}</td></tr>`).join('');
+            const dayRows = r.keys.filter(k => Math.abs(r.byDay[k]) > 0.001)
+                .sort((a, b) => r.byDay[b] - r.byDay[a]).slice(0, 7)
+                .map(k => `<tr><td style="padding:6px;">${k}</td><td style="padding:6px;font-weight:bold;color:${r.byDay[k] >= 0 ? '#15803d' : '#dc2626'};">${r.byDay[k].toFixed(2)}</td></tr>`).join('');
+
+            document.getElementById('print-content').innerHTML = `
+                <div dir="rtl" style="margin-top:20px; font-family:'Noto Sans Arabic',Tahoma,Arial,sans-serif;">
+                    <div style="text-align:center; margin-bottom:14px; border-bottom:2px solid #333; padding-bottom:8px;">
+                        <div style="font-size:22px; font-weight:bold;">${SHOP_NAME}</div>
+                        <div style="font-size:12px;">هاتف: ${getShopPhone()} — المدير: محمد الخروبة</div>
+                    </div>
+                    <h3 style="font-size:20px; font-weight:bold; margin-bottom:6px; text-align:center;">تقرير الأرباح والتحليلات</h3>
+                    <p style="text-align:center; font-size:13px; color:#666; margin-bottom:16px;">الفترة: ${r.first} إلى ${r.last} (${r.days} يومًا) — صادر بتاريخ ${getTodayStr()}</p>
+
+                    <h4 style="font-size:15px; font-weight:bold; margin:14px 0 6px; border-bottom:1px solid #ddd; padding-bottom:4px;">أ) ملخص الفترة</h4>
+                    <table style="width:100%; text-align:right; border-collapse:collapse; margin-bottom:14px;" border="1">
+                        ${row('إيراد الفترة', r.rev.toFixed(2) + ' د.أ')}
+                        ${row('منها: صيانة مُسلَّمة (' + r.repairsCount + ' جهاز)', r.repairRev.toFixed(2) + ' د.أ')}
+                        ${row('منها: مبيعات محلية (' + r.salesCount + ' فاتورة)', r.salesRetail.toFixed(2) + ' د.أ')}
+                        ${row('منها: مبيعات جملة', r.salesShop.toFixed(2) + ' د.أ')}
+                        ${row('تكلفة البضاعة', r.cogs.toFixed(2) + ' د.أ')}
+                        ${row('مصاريف المحل', r.exp.toFixed(2) + ' د.أ')}
+                        ${row('الربح الصافي', '<b style="font-size:17px;color:' + (r.profit >= 0 ? '#15803d' : '#dc2626') + ';">' + r.profit.toFixed(2) + ' د.أ</b>')}
+                    </table>
+
+                    <h4 style="font-size:15px; font-weight:bold; margin:14px 0 6px; border-bottom:1px solid #ddd; padding-bottom:4px;">ب) أداء الفنيين</h4>
+                    ${r.techs.length ? `<table style="width:100%; text-align:right; border-collapse:collapse; margin-bottom:14px;" border="1">
+                        <tr style="background:#f1f5f9;"><th style="padding:7px;">الفني</th><th style="padding:7px;">أجهزة منجزة</th><th style="padding:7px;">الإيراد</th><th style="padding:7px;">الربح</th></tr>
+                        ${techRows}</table>` : `<p style="color:#666; margin-bottom:14px;">لا صيانات مُسلَّمة في هذه الفترة.</p>`}
+
+                    <h4 style="font-size:15px; font-weight:bold; margin:14px 0 6px; border-bottom:1px solid #ddd; padding-bottom:4px;">ج) أفضل الأصناف ربحًا</h4>
+                    ${r.items.length ? `<table style="width:100%; text-align:right; border-collapse:collapse; margin-bottom:14px;" border="1">
+                        <tr style="background:#f1f5f9;"><th style="padding:7px;">الصنف</th><th style="padding:7px;">الكمية</th><th style="padding:7px;">الإيراد</th><th style="padding:7px;">الربح</th></tr>
+                        ${itemRows}</table>` : `<p style="color:#666; margin-bottom:14px;">لا مبيعات أصناف في هذه الفترة.</p>`}
+
+                    <h4 style="font-size:15px; font-weight:bold; margin:14px 0 6px; border-bottom:1px solid #ddd; padding-bottom:4px;">د) أفضل 7 أيام ربحًا</h4>
+                    ${dayRows ? `<table style="width:100%; text-align:right; border-collapse:collapse; margin-bottom:18px;" border="1">
+                        <tr style="background:#f1f5f9;"><th style="padding:7px;">التاريخ</th><th style="padding:7px;">ربح اليوم (د.أ)</th></tr>
+                        ${dayRows}</table>` : `<p style="color:#666; margin-bottom:14px;">لا أيام بربح مسجّل.</p>`}
+
+                    <p style="text-align:center; font-size:11px; color:#999; margin-top:18px;">${SHOP_NAME} — تقرير تحليلي صادر بتاريخ ${getTodayStr()}</p>
+                </div>
+            `;
+            window.print();
         }
 
         // --- Repairs Logic ---
