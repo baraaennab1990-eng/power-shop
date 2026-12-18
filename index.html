@@ -420,6 +420,10 @@
                     </div>
                 </div>
 
+                <!-- أقسام المستودع: تصفية حسب القسم ثم النوع -->
+                <div id="inv-cat-bar" class="flex items-center gap-2 overflow-x-auto pb-1 mb-2 shrink-0 flex-wrap"></div>
+                <div id="inv-type-bar" class="hidden items-center gap-2 overflow-x-auto pb-1 mb-3 shrink-0 flex-wrap"></div>
+
                 <!-- Low Stock Alert -->
                 <div id="low-stock-alert" class="hidden mb-4 bg-red-50 border-l-4 border-red-500 p-3 rounded shadow-sm flex items-center justify-between">
                     <div class="flex items-center">
@@ -438,7 +442,7 @@
                             <thead class="bg-gray-50 text-gray-600">
                                 <tr>
                                     <th class="p-3 font-medium">الصنف والباركود</th>
-                                    <th class="p-3 font-medium hidden md:table-cell">التصنيف</th>
+                                    <th class="p-3 font-medium hidden md:table-cell">القسم</th>
                                     <th class="p-3 font-medium">الكمية</th>
                                     <th class="p-3 font-medium">سعر البيع</th>
                                     <th class="p-3 font-medium text-center">إجراءات</th>
@@ -978,7 +982,26 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-gray-700 mb-1">العطل / المشكلة</label>
+                    <label class="block text-gray-700 mb-1">نوع العطل</label>
+                    <select id="repair-issue-type" onchange="onRepairIssueTypeChange()" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                        <option value="">— اختر نوع العطل —</option>
+                        <option value="شاشة">شاشة</option>
+                        <option value="بطارية">بطارية</option>
+                        <option value="شاحن">شاحن / منفذ شحن</option>
+                        <option value="كفر">كفر / جراب</option>
+                        <option value="سماعة">سماعة / ميكروفون</option>
+                        <option value="كاميرا">كاميرا</option>
+                        <option value="برمجي">برمجي / سوستة</option>
+                        <option value="أخرى">أخرى</option>
+                    </select>
+                </div>
+                <div id="repair-part-row" class="hidden">
+                    <label class="block text-gray-700 mb-1" id="repair-part-label">القطعة من المستودع</label>
+                    <select id="repair-part" onchange="onRepairPartChange()" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white"></select>
+                    <p id="repair-part-hint" class="hidden text-[10px] mt-1 font-bold"></p>
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-1">العطل / المشكلة (التفاصيل)</label>
                     <textarea id="repair-issue" rows="2" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
                 </div>
                 <div class="grid grid-cols-3 gap-3">
@@ -1068,8 +1091,8 @@
                     <input type="text" id="inv-name" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
                 </div>
                 <div>
-                    <label class="block text-gray-700 mb-1">التصنيف</label>
-                    <select id="inv-category" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
+                    <label class="block text-gray-700 mb-1">القسم</label>
+                    <select id="inv-category" onchange="onInvCategoryChange()" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
                         <option value="إكسسوارات">إكسسوارات</option>
                         <option value="شاشات">شاشات</option>
                         <option value="بطاريات">بطاريات</option>
@@ -1080,6 +1103,14 @@
                         <option value="أخرى">أخرى</option>
                     </select>
                 </div>
+                <div>
+                    <label class="block text-gray-700 mb-1">النوع داخل القسم <span class="text-[10px] text-gray-400 font-normal">(اختياري)</span></label>
+                    <select id="inv-type" onchange="onInvTypeChange()" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
+                        <option value="">بدون نوع</option>
+                    </select>
+                    <input type="text" id="inv-type-new" class="hidden w-full p-2 mt-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="اسم النوع الجديد — يُحفظ في قائمة أنواع القسم">
+                    <p id="inv-cat-hint" class="hidden text-[10px] mt-2 font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg px-2 py-1.5"></p>
+                </div>
                 <div class="grid grid-cols-3 gap-2">
                     <div>
                         <label class="block text-gray-700 mb-1 text-xs">الكمية</label>
@@ -1087,16 +1118,90 @@
                     </div>
                     <div>
                         <label class="block text-gray-700 mb-1 text-xs">التكلفة</label>
-                        <input type="number" id="inv-cost" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <input type="number" id="inv-cost" oninput="applyInvMargin()" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
                     </div>
                     <div>
                         <label class="block text-gray-700 mb-1 text-xs">البيع</label>
-                        <input type="number" id="inv-price" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <input type="number" id="inv-price" oninput="this.dataset.auto='0'" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
                     </div>
                 </div>
             </div>
             <div class="p-4 border-t bg-gray-50 flex gap-3 shrink-0">
                 <button onclick="saveInventory()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg font-bold transition">حفظ الصنف</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: أقسام المستودع -->
+    <div id="modal-categories" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-indigo-600 p-4 flex justify-between items-center text-white shrink-0">
+                <h3 class="font-bold"><i class="fa-solid fa-layer-group ml-2"></i> أقسام المستودع</h3>
+                <button onclick="closeModal('modal-categories')" class="text-white/80 hover:text-white"><i class="fa-solid fa-times text-xl"></i></button>
+            </div>
+            <div class="p-4 overflow-y-auto flex-1">
+                <p class="text-[11px] text-gray-500 mb-3 bg-gray-50 border border-gray-100 rounded-lg p-2">لكل قسم إعداداته (تنبيه المخزون، هامش الربح، المورد) وقائمة أنواعه — وتُصفّي أصناف المستودع أزرار الأقسام في أعلى التبويب.</p>
+                <div id="cats-list" class="space-y-2"></div>
+            </div>
+            <div class="p-4 border-t bg-gray-50 flex gap-3 shrink-0">
+                <button onclick="editCategory()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg font-bold transition"><i class="fa-solid fa-plus ml-1"></i> قسم جديد</button>
+                <button onclick="closeModal('modal-categories')" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: إعدادات قسم -->
+    <div id="modal-category" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-violet-600 p-4 flex justify-between items-center text-white shrink-0">
+                <h3 class="font-bold" id="cat-modal-title">قسم جديد</h3>
+                <button onclick="closeModal('modal-category')" class="text-white/80 hover:text-white"><i class="fa-solid fa-times text-xl"></i></button>
+            </div>
+            <div class="p-5 space-y-4 overflow-y-auto flex-1 text-sm">
+                <input type="hidden" id="cat-id">
+                <div>
+                    <label class="block text-gray-700 mb-1">اسم القسم</label>
+                    <input type="text" id="cat-name" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-violet-500 outline-none" placeholder="مثال: شاشات">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-gray-700 mb-1">الأيقونة</label>
+                        <select id="cat-icon" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-violet-500 outline-none bg-white"></select>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 mb-1">اللون</label>
+                        <input type="color" id="cat-color" value="#6366f1" class="w-full h-[42px] p-1 border rounded-lg cursor-pointer">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-gray-700 mb-1">تنبيه المخزون المنخفض</label>
+                        <input type="number" id="cat-low" min="0" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-violet-500 outline-none">
+                        <p class="text-[10px] text-gray-400 mt-1">ينبّه عند وصول الصنف لهذا العدد (0 = عند النفاد فقط)</p>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 mb-1">هامش ربح افتراضي %</label>
+                        <input type="number" id="cat-margin" min="0" step="0.5" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-violet-500 outline-none">
+                        <p class="text-[10px] text-gray-400 mt-1">يُقترح على سعر البيع تلقائيًا عند إضافة صنف</p>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-1">المورد الافتراضي</label>
+                    <input type="text" id="cat-supplier" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-violet-500 outline-none" placeholder="اسم المورد المعتاد لهذا القسم">
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-1">أنواع القسم</label>
+                    <div id="cat-types" class="flex flex-wrap gap-2 mb-2"></div>
+                    <div class="flex gap-2">
+                        <input type="text" id="cat-type-input" class="flex-1 p-2 border rounded-lg focus:ring-2 focus:ring-violet-500 outline-none" placeholder="أضف نوعًا (مثال: أصلي، كوبي، LCD)" onkeydown="if(event.key === 'Enter'){ event.preventDefault(); addCatType(); }">
+                        <button onclick="addCatType()" class="bg-violet-100 text-violet-700 border border-violet-200 px-3 rounded-lg hover:bg-violet-200 font-bold">إضافة</button>
+                    </div>
+                    <p class="text-[10px] text-gray-400 mt-1">تظهر كخيارات داخل نموذج الصنف، وتُستخدم لتصفية أصناف القسم.</p>
+                </div>
+            </div>
+            <div class="p-4 border-t bg-gray-50 flex gap-3 shrink-0">
+                <button onclick="saveCategory()" class="flex-1 bg-violet-600 hover:bg-violet-700 text-white py-2 rounded-lg font-bold transition">حفظ القسم</button>
+                <button onclick="closeModal('modal-category')" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition">إلغاء</button>
             </div>
         </div>
     </div>
@@ -1721,6 +1826,7 @@
         window.globalPurchases = [];
         window.globalShops = [];
         window.globalStocktakes = [];
+        window.globalCategories = [];
         
         let html5QrcodeScanner = null;
         let scannerTargetInput = '';
@@ -1733,6 +1839,8 @@
         let repairStatusFilter = 'all';
         let repairSearch = '';
         let invSearch = '';
+        let invCatFilter = '';        // معرّف القسم المُتصفّى عليه ('' = الكل)
+        let invTypeFilter = '';       // النوع الفرعي داخل القسم المحدد
         let currentCustomerId = null;
         let draftRepairPhotos = [];
         let signatureRepairId = null;
@@ -1764,8 +1872,8 @@
         // ===== حماية البيانات عند تحديث التطبيق =====
         // القاعدة الثابتة: أسماء مفاتيح التخزين لا تتغيّر أبدًا → بياناتك تبقى كما هي بعد أي تحديث.
         // ومع كل تحديث: نسخة احتياطية تلقائية كاملة قبل تشغيل النسخة الجديدة.
-        const APP_VERSION = 5;
-        const DATA_KEYS = ['power_repairs', 'power_inventory', 'power_finances', 'power_debts', 'power_todos', 'power_sales', 'power_purchases', 'power_shops', 'power_stocktakes', 'power_supplier_debts'];
+        const APP_VERSION = 6;
+        const DATA_KEYS = ['power_repairs', 'power_inventory', 'power_finances', 'power_debts', 'power_todos', 'power_sales', 'power_purchases', 'power_shops', 'power_stocktakes', 'power_supplier_debts', 'power_categories'];
         function checkAppUpdate() {
             let stored = null;
             try { stored = localStorage.getItem('power_app_version'); } catch (e) {}
@@ -1866,12 +1974,12 @@
             const removed = arr[idx];
             const name = removed.name || removed.title || removed.desc || removed.device || removed.customerName || removed.customer || removed.text || 'العنصر';
             window[arrName] = arr.filter(x => x.id !== id);
-            saveToLocal(); afterRender();
+            saveToLocal(); afterRender(false);
             showToast(`تم الحذف: ${name}`, 'info', {
                 label: 'تراجع',
                 fn: () => {
                     window[arrName].splice(idx, 0, removed);
-                    saveToLocal(); afterRender();
+                    saveToLocal(); afterRender(true);
                     showToast('تمت الاستعادة', 'success');
                 }
             });
@@ -1954,7 +2062,7 @@
             });
             window.globalRepairs.forEach(r => {
                 if ((r.customerName || '').toLowerCase().includes(q) || (r.device || '').toLowerCase().includes(q) ||
-                    (r.phone || '').includes(q) || (r.imei || '').includes(q) || (r.issue || '').toLowerCase().includes(q))
+                    (r.phone || '').includes(q) || (r.imei || '').includes(q) || (repairIssueText(r) || '').toLowerCase().includes(q))
                     res.push({ t: 'صيانة', c: 'bg-blue-100 text-blue-700', icon: 'fa-screwdriver-wrench', label: `${esc(r.customerName)} — ${esc(r.device)}`, act: `gotoSearch('repairs', '${esc(r.customerName)}')` });
             });
             window.globalDebts.forEach(d => {
@@ -2123,7 +2231,8 @@
                 purchases: window.globalPurchases,
                 shops: window.globalShops || [],
                 stocktakes: window.globalStocktakes || [],
-                supplierDebts: window.globalSupplierDebts || []
+                supplierDebts: window.globalSupplierDebts || [],
+                categories: window.globalCategories || []
             }, null, 2));
             const anchor = document.createElement('a');
             anchor.setAttribute("href", dataStr);
@@ -2144,7 +2253,7 @@
                 try {
                     const data = JSON.parse(ev.target.result);
                     if (!data || typeof data !== 'object') throw new Error('invalid');
-                    const hasAny = ['repairs','inventory','finances','debts','todos','sales','purchases','shops','stocktakes','supplierDebts'].some(k => Array.isArray(data[k]));
+                    const hasAny = ['repairs','inventory','finances','debts','todos','sales','purchases','shops','stocktakes','supplierDebts','categories'].some(k => Array.isArray(data[k]));
                     if (!hasAny) { showToast('الملف لا يحتوي بيانات معروفة', 'error'); return; }
                     if (!confirm('سيتم استبدال جميع البيانات الحالية بمحتوى الملف. هل أنت متأكد؟')) { e.target.value=''; return; }
                     window.globalRepairs = Array.isArray(data.repairs) ? data.repairs : [];
@@ -2157,6 +2266,8 @@
                     window.globalShops = Array.isArray(data.shops) ? data.shops : (window.globalShops || []);
                     window.globalStocktakes = Array.isArray(data.stocktakes) ? data.stocktakes : [];
                     window.globalSupplierDebts = Array.isArray(data.supplierDebts) ? data.supplierDebts : [];
+                    window.globalCategories = Array.isArray(data.categories) ? data.categories : [];
+                    ensureCategories();
                     syncRepairDebts();
                     saveToLocal();
                     renderAll();
@@ -2175,12 +2286,12 @@
             
             if (type === 'inventory') {
                 data = window.globalInventory.map(i => ({
-                    'الباركود': i.barcode || '-', 'اسم الصنف': i.name, 'الكمية المتوفرة': i.quantity, 'التكلفة': i.cost, 'سعر البيع': i.price
+                    'الباركود': i.barcode || '-', 'اسم الصنف': i.name, 'التصنيف': i.category || '-', 'النوع الفرعي': i.type || '-', 'الكمية المتوفرة': i.quantity, 'التكلفة': i.cost, 'سعر البيع': i.price
                 }));
                 filename = 'Inventory.csv';
             } else if (type === 'repairs') {
                 data = window.globalRepairs.map(r => ({
-                    'رقم الفاتورة': r.id.substring(0,8), 'الزبون': r.customerName, 'الهاتف': r.phone, 'الجهاز': r.device, 'العطل': r.issue, 'الفني': r.tech, 'السعر': r.price, 'الحالة': r.status, 'طريقة الدفع': r.payment === 'credit' ? 'آجل' : 'كاش', 'تاريخ الاستلام': r.date, 'تاريخ التسليم': r.deliveryDate || '-', 'موعد التسليم': r.dueDate || '-', 'انتهاء الضمان': r.warranty || '-'
+                    'رقم الفاتورة': r.id.substring(0,8), 'الزبون': r.customerName, 'الهاتف': r.phone, 'الجهاز': r.device, 'العطل': repairIssueText(r), 'الفني': r.tech, 'السعر': r.price, 'الحالة': r.status, 'طريقة الدفع': r.payment === 'credit' ? 'آجل' : 'كاش', 'تاريخ الاستلام': r.date, 'تاريخ التسليم': r.deliveryDate || '-', 'موعد التسليم': r.dueDate || '-', 'انتهاء الضمان': r.warranty || '-'
                 }));
                 filename = 'Repairs.csv';
             } else if (type === 'sales') {
@@ -2828,7 +2939,7 @@
                 <li class="p-2.5 flex justify-between items-center gap-2 text-sm">
                     <div class="min-w-0">
                         <div class="font-bold text-gray-800 truncate">${esc(r.device)} — ${esc(r.customerName)}${r.clientType === 'shop' ? ' <span class="text-[9px] bg-amber-100 text-amber-700 px-1 rounded">محل</span>' : ''}</div>
-                        <div class="text-[11px] text-gray-400">${esc(r.tech || 'بدون فني')} • ${esc(r.issue || '')}${Number(r.discount) > 0 ? ` <span class="text-rose-500 font-bold">• خصم ${Number(r.discount).toFixed(2)}</span>` : ''}</div>
+                        <div class="text-[11px] text-gray-400">${esc(r.tech || 'بدون فني')} • ${esc(repairIssueText(r))}${Number(r.discount) > 0 ? ` <span class="text-rose-500 font-bold">• خصم ${Number(r.discount).toFixed(2)}</span>` : ''}</div>
                     </div>
                     <div class="text-left shrink-0">
                         <div class="font-bold ${r.payment === 'credit' ? 'text-amber-600' : 'text-emerald-600'}">${Number(r.price || 0).toFixed(2)} د.أ</div>
@@ -2840,7 +2951,7 @@
                 <li class="p-2.5 flex justify-between items-center gap-2 text-sm">
                     <div class="min-w-0">
                         <div class="font-bold text-gray-800 truncate">${esc(r.device)} — ${esc(r.customerName)}</div>
-                        <div class="text-[11px] text-gray-400">${esc(r.status)} • ${esc(r.issue || '')}</div>
+                        <div class="text-[11px] text-gray-400">${esc(r.status)} • ${esc(repairIssueText(r))}</div>
                     </div>
                     <span class="text-[11px] font-bold text-blue-600 shrink-0">${r.payment === 'credit' ? 'آجل' : 'كاش'}</span>
                 </li>`);
@@ -2957,8 +3068,8 @@
             const overdueDebts = window.globalDebts.filter(d => d.date && new Date(d.date) < today);
             if (overdueDebts.length) items.push({ icon: 'fa-hand-holding-dollar', color: 'text-amber-600 bg-amber-50', text: `${overdueDebts.length} ذمة مالية <b>مستحقة السداد</b>`, tab: 'finances' });
 
-            const low = window.globalInventory.filter(i => Number(i.quantity) <= 3);
-            if (low.length) items.push({ icon: 'fa-box-open', color: 'text-red-600 bg-red-50', text: `${low.length} صنف <b>قارب على النفاد</b> (3 أو أقل)`, tab: 'inventory', low: true });
+            const low = window.globalInventory.filter(i => Number(i.quantity) <= invLowThreshold(i));
+            if (low.length) items.push({ icon: 'fa-box-open', color: 'text-red-600 bg-red-50', text: `${low.length} صنف <b>قارب على النفاد</b> حسب حدود أقسامه`, tab: 'inventory', low: true });
 
             const openTodos = window.globalTodos.filter(t => !t.done);
             if (openTodos.length >= 5) items.push({ icon: 'fa-list-check', color: 'text-yellow-600 bg-yellow-50', text: `${openTodos.length} مهمة معلّقة في قائمة المهام`, tab: 'dashboard' });
@@ -3220,10 +3331,71 @@
             `).join('') || '<li class="p-3 text-center text-xs text-gray-500">لا توجد بيانات للفنيين بعد</li>';
         }
 
+        // ===== أقسام المستودع: لكل قسم إعداداته (تنبيه/هامش/مورد/أيقونة) وأنواعه =====
+        const DEFAULT_CATEGORIES = [
+            { name: 'إكسسوارات', icon: 'fa-plug',             color: '#0ea5e9' },
+            { name: 'شاشات',     icon: 'fa-tv',               color: '#6366f1', types: ['أصلي', 'كوبي'] },
+            { name: 'بطاريات',   icon: 'fa-battery-full',     color: '#22c55e' },
+            { name: 'شواحن',     icon: 'fa-charging-station', color: '#f59e0b' },
+            { name: 'كفرات',     icon: 'fa-mobile-screen',    color: '#ec4899' },
+            { name: 'قطع غيار',  icon: 'fa-gears',            color: '#8b5cf6' },
+            { name: 'أجهزة',     icon: 'fa-laptop',           color: '#14b8a6' },
+            { name: 'أخرى',      icon: 'fa-box',              color: '#64748b' }
+        ];
+        const CAT_ICONS = [
+            ['fa-box', 'صندوق'], ['fa-tv', 'شاشة'], ['fa-mobile-screen', 'موبايل'], ['fa-battery-full', 'بطارية'],
+            ['fa-charging-station', 'شاحن'], ['fa-plug', 'إكسسوار'], ['fa-gears', 'قطع غيار'], ['fa-laptop', 'جهاز'],
+            ['fa-microchip', 'إلكترونيات'], ['fa-screwdriver-wrench', 'صيانة'], ['fa-store', 'محل'], ['fa-tag', 'وسم']
+        ];
+
+        // تهيئة الأقسام: تُبنى تلقائيًا من التصنيفات الافتراضية + أي تصنيف موجود على الأصناف
+        function ensureCategories() {
+            let cats = window.globalCategories;
+            let changed = false;
+            if (!Array.isArray(cats) || !cats.length) {
+                cats = DEFAULT_CATEGORIES.map((c, i) => ({
+                    id: 'cat' + (i + 1),
+                    name: c.name, icon: c.icon, color: c.color,
+                    types: Array.isArray(c.types) ? [...c.types] : [],
+                    lowStock: 3, margin: 0, supplier: ''
+                }));
+                changed = true;
+            }
+            (window.globalInventory || []).forEach(it => {
+                const n = String(it.category || '').trim();
+                if (n && !cats.some(c => c.name === n)) {
+                    cats.push({ id: 'cat' + Date.now().toString() + Math.random().toString(36).slice(2, 5), name: n, icon: 'fa-box', color: '#64748b', types: [], lowStock: 3, margin: 0, supplier: '' });
+                    changed = true;
+                }
+            });
+            window.globalCategories = cats;
+            return changed;
+        }
+        function getCategoryByName(name) {
+            const n = String(name || '').trim();
+            if (!n) return null;
+            return (window.globalCategories || []).find(c => c.name === n) || null;
+        }
+        // حد التنبيه للمخزون المنخفض: لكل قسم حدّه، وافتراضيًا 3
+        function invLowThreshold(item) {
+            const c = getCategoryByName(item && item.category);
+            if (c && c.lowStock !== '' && c.lowStock !== null && !isNaN(Number(c.lowStock))) return Number(c.lowStock);
+            return 3;
+        }
+        // ربط نوع العطل بقسم المستودع (يدعم تغيير أسماء الأقسام)
+        function resolveIssueCategory(type) {
+            const m = Object.prototype.hasOwnProperty.call(ISSUE_TYPE_CATS, type) ? ISSUE_TYPE_CATS[type] : '*';
+            if (m === null || m === '*') return m;
+            const cats = window.globalCategories || [];
+            if (cats.some(c => c.name === m)) return m;
+            const key = String(type).slice(0, 4);
+            const hit = cats.find(c => String(c.name).slice(0, 4) === key);
+            return hit ? hit.name : m;
+        }
+
         // --- Inventory & POS Logic ---
         function openInventoryModal(id = null) {
             document.getElementById('inv-id').value = id || '';
-            const catSel = document.getElementById('inv-category');
             if(id) {
                 const item = window.globalInventory.find(i => i.id === id);
                 document.getElementById('inv-barcode').value = item.barcode;
@@ -3231,12 +3403,90 @@
                 document.getElementById('inv-qty').value = item.quantity;
                 document.getElementById('inv-cost').value = item.cost;
                 document.getElementById('inv-price').value = item.price;
-                if (catSel) catSel.value = item.category || 'أخرى';
+                document.getElementById('inv-price').dataset.auto = '0';
+                populateInvCategories(item.category || 'أخرى');
+                populateInvTypes(item.category || 'أخرى', item.type || '');
             } else {
                 ['inv-barcode', 'inv-name', 'inv-qty', 'inv-cost', 'inv-price'].forEach(el => document.getElementById(el).value = '');
-                if (catSel) catSel.value = 'إكسسوارات';
+                document.getElementById('inv-price').dataset.auto = '0';
+                populateInvCategories('إكسسوارات');
+                populateInvTypes('إكسسوارات', '');
             }
+            const newType = document.getElementById('inv-type-new');
+            if (newType) { newType.classList.add('hidden'); newType.value = ''; }
+            applyInvMargin();
             openModal('modal-inventory');
+        }
+
+        // ===== تعبئة قوائم الأقسام والأنواع داخل نموذج الصنف =====
+        function populateInvCategories(selected) {
+            const sel = document.getElementById('inv-category');
+            if (!sel) return;
+            const cats = window.globalCategories || [];
+            sel.innerHTML = cats.length
+                ? cats.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('')
+                : '<option value="أخرى">أخرى</option>';
+            const v = selected || (cats[0] && cats[0].name) || 'أخرى';
+            sel.value = v;
+            if (sel.value !== v) { sel.innerHTML += `<option value="${esc(v)}">${esc(v)}</option>`; sel.value = v; }
+        }
+        function populateInvTypes(catName, selected) {
+            const sel = document.getElementById('inv-type');
+            if (!sel) return;
+            const cat = getCategoryByName(catName);
+            const types = (cat && Array.isArray(cat.types)) ? cat.types.filter(t => String(t || '').trim()) : [];
+            let html = '<option value="">بدون نوع</option>';
+            html += types.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+            if (selected && types.indexOf(selected) < 0) html += `<option value="${esc(selected)}">${esc(selected)} (محفوظ سابقًا)</option>`;
+            html += '<option value="__new__">➕ نوع جديد…</option>';
+            sel.innerHTML = html;
+            sel.value = selected || '';
+            if (sel.value !== (selected || '')) sel.value = '';
+        }
+        function onInvCategoryChange() {
+            const catName = document.getElementById('inv-category').value;
+            const typeSel = document.getElementById('inv-type');
+            populateInvTypes(catName, typeSel ? typeSel.value : '');
+            onInvTypeChange();
+            applyInvMargin();
+        }
+        function onInvTypeChange() {
+            const sel = document.getElementById('inv-type');
+            const newIn = document.getElementById('inv-type-new');
+            if (!sel || !newIn) return;
+            if (sel.value === '__new__') { newIn.classList.remove('hidden'); newIn.value = ''; setTimeout(() => newIn.focus(), 50); }
+            else { newIn.classList.add('hidden'); newIn.value = ''; }
+        }
+        function addTypeToCategory(catName, type) {
+            const cat = getCategoryByName(catName);
+            type = String(type || '').trim();
+            if (!cat || !type) return false;
+            if (!Array.isArray(cat.types)) cat.types = [];
+            if (cat.types.indexOf(type) < 0) cat.types.push(type);
+            return true;
+        }
+        // إعدادات القسم: اقتراح سعر البيع بالهامش + إظهار المورد الافتراضي
+        function applyInvMargin() {
+            const hint = document.getElementById('inv-cat-hint');
+            if (!hint) return;
+            const catSel = document.getElementById('inv-category');
+            const costIn = document.getElementById('inv-cost');
+            const priceIn = document.getElementById('inv-price');
+            const cat = getCategoryByName(catSel ? catSel.value : '');
+            const cost = Number(costIn ? costIn.value : 0) || 0;
+            const bits = [];
+            if (cat) {
+                const margin = Number(cat.margin) || 0;
+                if (margin > 0 && cost > 0 && priceIn) {
+                    const sug = Math.round(cost * (1 + margin / 100) * 1000) / 1000;
+                    bits.push(`هامش ${margin}% → سعر البيع المقترح ${sug} د.أ`);
+                    if (!priceIn.value || priceIn.dataset.auto === '1') { priceIn.value = sug; priceIn.dataset.auto = '1'; }
+                }
+                if (cat.supplier) bits.push(`المورد الافتراضي: ${cat.supplier}`);
+            }
+            if (!bits.length) { hint.classList.add('hidden'); hint.innerHTML = ''; return; }
+            hint.classList.remove('hidden');
+            hint.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles ml-1"></i> ${esc(bits.join(' — '))}`;
         }
         function generateRandomBarcode() {
             document.getElementById('inv-barcode').value = Math.floor(100000000 + Math.random() * 900000000).toString();
@@ -3245,15 +3495,26 @@
         function saveInventory() {
             const id = document.getElementById('inv-id').value;
             const existing = id ? window.globalInventory.find(i => i.id === id) : null;
+            const catName = document.getElementById('inv-category') ? document.getElementById('inv-category').value : 'أخرى';
+            const cat = getCategoryByName(catName);
+            // النوع: من قائمة أنواع القسم، أو نوع جديد يُضاف إلى قائمة القسم
+            let type = document.getElementById('inv-type') ? document.getElementById('inv-type').value : '';
+            if (type === '__new__') {
+                const newIn = document.getElementById('inv-type-new');
+                type = newIn ? newIn.value.trim() : '';
+                if (type) addTypeToCategory(catName, type);
+            }
+            if (type === '__new__') type = '';
             const item = {
                 id: id || Date.now().toString(),
                 barcode: document.getElementById('inv-barcode').value,
                 name: document.getElementById('inv-name').value,
-                category: document.getElementById('inv-category') ? document.getElementById('inv-category').value : 'أخرى',
+                category: catName,
+                type: type,
                 quantity: Number(document.getElementById('inv-qty').value),
                 cost: Number(document.getElementById('inv-cost').value),
                 price: Number(document.getElementById('inv-price').value),
-                supplier: existing ? existing.supplier : '',
+                supplier: (existing && existing.supplier) || (cat && cat.supplier) || '',
                 lastPurchase: existing ? existing.lastPurchase : null
             };
             if(!item.name || isNaN(item.quantity) || isNaN(item.price)) return showToast('الرجاء إكمال البيانات بشكل صحيح', 'error');
@@ -3311,17 +3572,25 @@
             cost: ['التكلفه', 'التكلفة', 'cost', 'سعرالتكلفه'],
             price: ['السعر', 'سعربيع', 'price', 'sellingprice', 'سعرالبيع'],
             category: ['الفئه', 'الفئة', 'التصنيف', 'category', 'النوع', 'type'],
+            subtype: ['النوع الفرعي', 'النوعالفرعي', 'الموديل', 'model', 'subtype', 'نوعالصنف'],
             supplier: ['المورد', 'supplier', 'vendor']
         };
         function invMapHeader(cells) {
             const map = {};
-            cells.forEach((c, i) => {
-                const n = invNormHeader(c);
-                if (!n) return;
-                Object.keys(INV_HEADERS).forEach(key => {
-                    if (map[key] === undefined && INV_HEADERS[key].some(a => n === a || n.includes(a))) map[key] = i;
+            const claimed = {};
+            const run = exact => {
+                cells.forEach((c, i) => {
+                    const h = invNormHeader(c);
+                    if (!h) return;
+                    if (!exact && claimed[i]) return;          // عمود اُدّعى لحقل آخر
+                    Object.keys(INV_HEADERS).forEach(key => {
+                        if (map[key] !== undefined) return;
+                        if (INV_HEADERS[key].some(a => exact ? h === a : h.includes(a))) { map[key] = i; claimed[i] = key; }
+                    });
                 });
-            });
+            };
+            run(true);    // مطابقة تامة أولًا: لتمييز «النوع الفرعي» عن «النوع»
+            run(false);
             return map;
         }
         function importInventoryExcel(e) {
@@ -3348,7 +3617,7 @@
                         const m = invMapHeader(rows[i]);
                         if (m.name !== undefined || m.qty !== undefined) { hIdx = i; map = m; break; }
                     }
-                    if (hIdx < 0) { map = { name: 0, qty: 1, cost: 2, price: 3, barcode: 4, category: 5, supplier: 6 }; hIdx = -1; }
+                    if (hIdx < 0) { map = { name: 0, qty: 1, cost: 2, price: 3, barcode: 4, category: 5, subtype: 6, supplier: 7 }; hIdx = -1; }
 
                     const dataRows = rows.slice(hIdx + 1);
                     let added = 0, updated = 0, skipped = 0;
@@ -3359,6 +3628,7 @@
                         const qty = invNum(get('qty')); const cost = invNum(get('cost')); const price = invNum(get('price'));
                         const barcode = String(get('barcode') || '').trim();
                         const category = String(get('category') || '').trim();
+                        const subtype = String(get('subtype') || '').trim();
                         const supplier = String(get('supplier') || '').trim();
 
                         let item = null;
@@ -3370,6 +3640,7 @@
                             if (!isNaN(cost)) item.cost = cost;
                             if (!isNaN(price)) item.price = price;
                             if (category) item.category = category;
+                            if (subtype) item.type = subtype;
                             if (supplier) item.supplier = supplier;
                             if (barcode && !item.barcode) item.barcode = barcode;
                             updated++;
@@ -3379,6 +3650,7 @@
                                 barcode: barcode,
                                 name: name,
                                 category: category || 'أخرى',
+                                type: subtype,
                                 quantity: isNaN(qty) ? 0 : qty,
                                 cost: isNaN(cost) ? 0 : cost,
                                 price: isNaN(price) ? 0 : price,
@@ -3390,6 +3662,7 @@
                     });
 
                     if (!added && !updated) { showToast('لم يُعثر على أعمدة معروفة — استخدم القالب الجاهز', 'error'); return; }
+                    ensureCategories();   // أقسام جديدة قد تأتي من ملف الاستيراد
                     saveToLocal(); renderInventory(); updateDashboardStats();
                     showToast(`تم الاستيراد: ${added} صنف جديد، ${updated} صنف محدّث${skipped ? '، و' + skipped + ' صف متجاهل' : ''}`, 'success');
                 } catch (err) {
@@ -3404,12 +3677,12 @@
         function downloadInventoryTemplate() {
             if (typeof XLSX === 'undefined') { showToast('مكتبة Excel غير متوفرة', 'error'); return; }
             const rows = [
-                ['اسم الصنف', 'الباركود', 'الكمية', 'التكلفة', 'سعر البيع', 'الفئة', 'المورد'],
-                ['شاشة Samsung A54', '6941812345678', 12, 45.000, 75.000, 'شاشات', 'محل الجملة'],
-                ['كفر iPhone 13', '6941999888777', 50, 1.500, 4.000, 'اكسسوارات', '']
+                ['اسم الصنف', 'الباركود', 'الكمية', 'التكلفة', 'سعر البيع', 'الفئة', 'النوع الفرعي', 'المورد'],
+                ['شاشة Samsung A54', '6941812345678', 12, 45.000, 75.000, 'شاشات', 'أصلي', 'محل الجملة'],
+                ['كفر iPhone 13', '6941999888777', 50, 1.500, 4.000, 'اكسسوارات', '', '']
             ];
             const ws = XLSX.utils.aoa_to_sheet(rows);
-            ws['!cols'] = [{ wch: 28 }, { wch: 18 }, { wch: 8 }, { wch: 10 }, { wch: 10 }, { wch: 14 }, { wch: 18 }];
+            ws['!cols'] = [{ wch: 28 }, { wch: 18 }, { wch: 8 }, { wch: 10 }, { wch: 10 }, { wch: 14 }, { wch: 16 }, { wch: 18 }];
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'أصناف');
             XLSX.writeFile(wb, 'قالب-المستودع.xlsx');
@@ -3641,41 +3914,113 @@
             document.getElementById('search-inventory').value = '';
             renderInventory();
         }
+        // ===== شريط الأقسام وأنواعها (تصفية المستودع) =====
+        function catColor(name) {
+            const c = getCategoryByName(name);
+            const col = c && c.color;
+            return /^#[0-9a-fA-F]{6}$/.test(col || '') ? col : '#64748b';
+        }
+        function setInvCat(id) {
+            invCatFilter = (id && invCatFilter === id) ? '' : (id || '');
+            invTypeFilter = '';
+            isLowStockFilter = false;
+            renderInventory();
+        }
+        function setInvType(t) {
+            invTypeFilter = invTypeFilter === t ? '' : t;
+            renderInventory();
+        }
+        function renderInvBars() {
+            const bar = document.getElementById('inv-cat-bar');
+            const tbar = document.getElementById('inv-type-bar');
+            if (!bar) return;
+            ensureCategories();
+            const inv = window.globalInventory || [];
+            const cats = window.globalCategories || [];
+            const counts = {};
+            inv.forEach(i => { const n = i.category || 'أخرى'; counts[n] = (counts[n] || 0) + 1; });
+            const chip = (active, color, icon, label, count, action) => `
+                <button onclick="${action}" class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition ${active ? 'text-white border-transparent shadow-sm' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'}" style="${active ? 'background:' + color : ''}">
+                    <i class="fa-solid ${icon}"></i>${esc(label)}<span class="${active ? 'opacity-80' : 'text-gray-400'}">(${count})</span>
+                </button>`;
+            let html = chip(invCatFilter === '', '#0f172a', 'fa-layer-group', 'الكل', inv.length, `setInvCat(${esc(JSON.stringify(''))})`);
+            cats.forEach(c => { html += chip(invCatFilter === c.id, catColor(c.name), c.icon || 'fa-box', c.name, counts[c.name] || 0, `setInvCat(${esc(JSON.stringify(c.id))})`); });
+            html += `<button onclick="openCategoriesModal()" class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border border-dashed border-gray-300 text-gray-500 hover:text-indigo-600 hover:border-indigo-400 transition" title="إدارة الأقسام: إعداداتها وأنواعها"><i class="fa-solid fa-gear"></i> إدارة الأقسام</button>`;
+            bar.innerHTML = html;
+
+            // شريط أنواع القسم المحدد (يظهر فقط إذا كان للقسم أنواع)
+            if (tbar) {
+                const cat = cats.find(c => c.id === invCatFilter);
+                const inSection = cat ? inv.filter(i => i.category === cat.name) : [];
+                const tcounts = {};
+                inSection.forEach(i => { const t = i.type || 'بدون نوع'; tcounts[t] = (tcounts[t] || 0) + 1; });
+                const types = ((cat && cat.types) || []).filter(Boolean);
+                Object.keys(tcounts).forEach(t => { if (t !== 'بدون نوع' && types.indexOf(t) < 0) types.push(t); });
+                if (invTypeFilter && types.indexOf(invTypeFilter) < 0) types.push(invTypeFilter);
+                const show = !!(cat && types.length);
+                if (show) {
+                    const color = catColor(cat.name);
+                    const tchip = (val, label, count) => `
+                        <button onclick="setInvType(${esc(JSON.stringify(val))})" class="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${invTypeFilter === val ? 'text-white border-transparent shadow-sm' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'}" style="${invTypeFilter === val ? 'background:' + color : ''}">
+                            ${esc(label)}<span class="${invTypeFilter === val ? 'opacity-80' : 'text-gray-400'}">(${count})</span>
+                        </button>`;
+                    let th = `<span class="text-[11px] font-bold shrink-0" style="color:${color}">أنواع ${esc(cat.name)}:</span>`;
+                    th += tchip('', 'الكل', inSection.length);
+                    types.forEach(t => { th += tchip(t, t, tcounts[t] || 0); });
+                    tbar.innerHTML = th;
+                } else { tbar.innerHTML = ''; }
+                tbar.classList.toggle('hidden', !show);
+                tbar.style.display = show ? 'flex' : 'none';
+            }
+        }
         function renderInventory() {
             const tbody = document.getElementById('inventory-table');
             const alertBox = document.getElementById('low-stock-alert');
-            let hasLowStock = window.globalInventory.some(i => i.quantity <= 3);
+            renderInvBars();
+            const inv = window.globalInventory || [];
+            // حد التنبيه لكل قسم على حدة (افتراضيًا 3)
+            let hasLowStock = inv.some(i => Number(i.quantity) <= invLowThreshold(i));
             // شارة التنبيه على تبويب المستودع: عدد الأصناف المنخفضة
-            const lowCount = window.globalInventory.filter(i => Number(i.quantity) <= 3).length;
+            const lowCount = inv.filter(i => Number(i.quantity) <= invLowThreshold(i)).length;
             const invBadge = document.getElementById('inventory-alert-badge');
             if (invBadge) { invBadge.textContent = lowCount; invBadge.classList.toggle('hidden', lowCount === 0); }
 
-            let items = window.globalInventory;
-            if (isLowStockFilter) items = items.filter(i => i.quantity <= 3);
+            let items = inv;
+            if (invCatFilter) {
+                const c = (window.globalCategories || []).find(x => x.id === invCatFilter);
+                if (c) items = items.filter(i => i.category === c.name);
+            }
+            if (invTypeFilter) items = items.filter(i => (i.type || '') === invTypeFilter);
+            if (isLowStockFilter) items = items.filter(i => Number(i.quantity) <= invLowThreshold(i));
             if (invSearch.trim()) {
                 const q = invSearch.trim().toLowerCase();
-                items = items.filter(i => (i.name || '').toLowerCase().includes(q) || (i.barcode || '').includes(q));
+                items = items.filter(i => (i.name || '').toLowerCase().includes(q) || (i.barcode || '').includes(q) || (i.type || '').toLowerCase().includes(q) || (i.category || '').toLowerCase().includes(q));
             }
 
             if (items.length === 0) {
+                let msg = 'لا نتائج مطابقة لبحثك. جرّب اسم آخر أو باركود مختلف.';
+                if (inv.length === 0) msg = 'لا توجد أصناف بعد. اضغط "صنف جديد" للبدء.';
+                else if (invCatFilter && !invSearch.trim() && !isLowStockFilter) msg = 'لا توجد أصناف في هذا القسم بعد — اضغط "صنف جديد" وأضفه هنا.';
+                else if (invTypeFilter) msg = 'لا توجد أصناف بهذا النوع في القسم المحدد.';
                 tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-400 text-sm">
                     <i class="fa-solid fa-box-open text-3xl mb-2 block opacity-50"></i>
-                    ${window.globalInventory.length === 0 ? 'لا توجد أصناف بعد. اضغط "صنف جديد" للبدء.' : 'لا نتائج مطابقة لبحثك. جرّب اسم آخر أو باركود مختلف.'}
+                    ${msg}
                 </td></tr>`;
                 alertBox.classList.toggle('hidden', !hasLowStock || isLowStockFilter);
                 return;
             }
 
             tbody.innerHTML = items.map(i => {
-                const low = i.quantity <= 3;
+                const low = Number(i.quantity) <= invLowThreshold(i);
+                const color = catColor(i.category);
                 return `
                 <tr class="hover:bg-gray-50 transition">
                     <td class="p-3">
-                        <div class="font-bold text-gray-800">${esc(i.name)}</div>
+                        <div class="font-bold text-gray-800">${esc(i.name)}${i.type ? ` <span class="text-[10px] font-bold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded align-middle">${esc(i.type)}</span>` : ''}</div>
                         <div class="text-xs text-gray-500" dir="ltr">${esc(i.barcode || 'بدون باركود')}</div>
                     </td>
                     <td class="p-3 hidden md:table-cell">
-                        <span class="bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full text-xs font-bold">${esc(i.category || 'أخرى')}</span>
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold" style="background:${color}22; color:${color}">${esc(i.category || 'أخرى')}</span>
                     </td>
                     <td class="p-3 font-bold ${low ? 'text-red-600' : 'text-gray-700'}">${i.quantity}
                         ${low ? '<span class="block text-[10px] text-red-500 font-normal">قارب على النفاذ</span>' : ''}
@@ -3694,6 +4039,123 @@
 
             if (!isLowStockFilter) alertBox.classList.toggle('hidden', !hasLowStock);
             else alertBox.classList.add('hidden');
+        }
+
+        // ===== إدارة أقسام المستودع (القائمة + الإعدادات + الأنواع) =====
+        function openCategoriesModal() {
+            ensureCategories();
+            renderCategoriesList();
+            openModal('modal-categories');
+        }
+        function renderCategoriesList() {
+            const list = document.getElementById('cats-list');
+            if (!list) return;
+            const cats = window.globalCategories || [];
+            const counts = {};
+            (window.globalInventory || []).forEach(i => { const n = i.category || 'أخرى'; counts[n] = (counts[n] || 0) + 1; });
+            if (!cats.length) { list.innerHTML = '<p class="text-center text-sm text-gray-400 py-6">لا توجد أقسام بعد.</p>'; return; }
+            list.innerHTML = cats.map(c => {
+                const n = counts[c.name] || 0;
+                const t = (c.types || []).length;
+                const color = catColor(c.name);
+                return `
+                <div class="flex items-center gap-3 p-3 border rounded-xl hover:bg-gray-50">
+                    <span class="w-9 h-9 rounded-lg flex items-center justify-center text-white shrink-0" style="background:${color}"><i class="fa-solid ${esc(c.icon || 'fa-box')}"></i></span>
+                    <div class="min-w-0 flex-1">
+                        <div class="font-bold text-sm text-gray-800 truncate">${esc(c.name)}</div>
+                        <div class="text-[11px] text-gray-500 truncate">${n} صنف • ${t} نوع • تنبيه عند ${Number(c.lowStock) || 0}${Number(c.margin) > 0 ? ` • هامش ${Number(c.margin)}%` : ''}${c.supplier ? ` • ${esc(c.supplier)}` : ''}</div>
+                    </div>
+                    <button onclick="editCategory(${esc(JSON.stringify(c.id))})" class="text-blue-500 hover:text-blue-700 bg-blue-50 p-2 rounded" title="إعدادات القسم" aria-label="إعدادات ${esc(c.name)}"><i class="fa-solid fa-gear"></i></button>
+                    <button onclick="deleteCategory(${esc(JSON.stringify(c.id))})" class="text-red-500 hover:text-red-700 bg-red-50 p-2 rounded" title="حذف القسم" aria-label="حذف ${esc(c.name)}"><i class="fa-solid fa-trash"></i></button>
+                </div>`;
+            }).join('');
+        }
+        function editCategory(id) {
+            ensureCategories();
+            const cats = window.globalCategories || [];
+            const c = id ? cats.find(x => x.id === id) : null;
+            document.getElementById('cat-id').value = c ? c.id : '';
+            document.getElementById('cat-modal-title').textContent = c ? 'إعدادات: ' + c.name : 'قسم جديد';
+            document.getElementById('cat-name').value = c ? c.name : '';
+            const iconSel = document.getElementById('cat-icon');
+            iconSel.innerHTML = CAT_ICONS.map(ic => `<option value="${ic[0]}">${ic[1]}</option>`).join('');
+            const wantIcon = (c && c.icon) || 'fa-box';
+            iconSel.value = wantIcon;
+            if (iconSel.value !== wantIcon) { iconSel.innerHTML += `<option value="${esc(wantIcon)}">${esc(wantIcon)}</option>`; iconSel.value = wantIcon; }
+            document.getElementById('cat-color').value = /^#[0-9a-fA-F]{6}$/.test((c && c.color) || '') ? c.color : '#6366f1';
+            document.getElementById('cat-low').value = c && c.lowStock !== undefined && c.lowStock !== null && c.lowStock !== '' && !isNaN(Number(c.lowStock)) ? Number(c.lowStock) : 3;
+            document.getElementById('cat-margin').value = c && Number(c.margin) ? Number(c.margin) : 0;
+            document.getElementById('cat-supplier').value = (c && c.supplier) || '';
+            document.getElementById('cat-type-input').value = '';
+            window._catTypesDraft = c && Array.isArray(c.types) ? [...c.types] : [];
+            renderCatTypesDraft();
+            openModal('modal-category');
+        }
+        function renderCatTypesDraft() {
+            const box = document.getElementById('cat-types');
+            if (!box) return;
+            const types = window._catTypesDraft || [];
+            box.innerHTML = types.length ? types.map((t, idx) => `
+                <span class="bg-violet-100 text-violet-700 border border-violet-200 px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1.5">
+                    ${esc(t)}
+                    <button onclick="removeCatType(${idx})" class="text-violet-400 hover:text-red-600" title="حذف النوع" aria-label="حذف النوع ${esc(t)}"><i class="fa-solid fa-times"></i></button>
+                </span>`).join('') : '<span class="text-[11px] text-gray-400">لا أنواع بعد — أضف أول نوع بالأسفل.</span>';
+        }
+        function addCatType() {
+            const input = document.getElementById('cat-type-input');
+            const v = (input.value || '').trim();
+            if (!v) return;
+            window._catTypesDraft = window._catTypesDraft || [];
+            if (window._catTypesDraft.indexOf(v) < 0) window._catTypesDraft.push(v);
+            input.value = '';
+            input.focus();
+            renderCatTypesDraft();
+        }
+        function removeCatType(idx) {
+            window._catTypesDraft = window._catTypesDraft || [];
+            window._catTypesDraft.splice(idx, 1);
+            renderCatTypesDraft();
+        }
+        function saveCategory() {
+            ensureCategories();
+            const id = document.getElementById('cat-id').value;
+            const name = document.getElementById('cat-name').value.trim();
+            if (!name) { showToast('اكتب اسم القسم', 'error'); document.getElementById('cat-name').focus(); return; }
+            const cats = window.globalCategories;
+            if (cats.some(c => c.name === name && c.id !== id)) { showToast('يوجد قسم آخر بنفس الاسم', 'error'); return; }
+            const icon = document.getElementById('cat-icon').value || 'fa-box';
+            const color = /^#[0-9a-fA-F]{6}$/.test(document.getElementById('cat-color').value) ? document.getElementById('cat-color').value : '#64748b';
+            const lowStock = Math.max(Number(document.getElementById('cat-low').value), 0) || 0;
+            const margin = Math.max(Number(document.getElementById('cat-margin').value), 0) || 0;
+            const supplier = document.getElementById('cat-supplier').value.trim();
+            const types = (window._catTypesDraft || []).map(t => String(t).trim()).filter(Boolean);
+            if (id) {
+                const c = cats.find(x => x.id === id);
+                if (!c) return;
+                const oldName = c.name;
+                Object.assign(c, { name, icon, color, lowStock, margin, supplier, types });
+                if (oldName !== name) (window.globalInventory || []).forEach(i => { if (i.category === oldName) i.category = name; });
+            } else {
+                cats.push({ id: 'cat' + Date.now().toString() + Math.random().toString(36).slice(2, 5), name, icon, color, lowStock, margin, supplier, types });
+            }
+            saveToLocal();
+            renderInventory();
+            renderCategoriesList();
+            closeModal('modal-category');
+            showToast(id ? 'تم تحديث إعدادات القسم' : 'تمت إضافة القسم', 'success');
+        }
+        function deleteCategory(id) {
+            const cats = window.globalCategories || [];
+            const c = cats.find(x => x.id === id);
+            if (!c) return;
+            const n = (window.globalInventory || []).filter(i => i.category === c.name).length;
+            if (n > 0) { showToast(`لا يمكن حذف قسم «${c.name}» — يحتوي ${n} صنفًا. انقل أصنافه إلى قسم آخر أولًا`, 'error'); return; }
+            window.globalCategories = cats.filter(x => x.id !== id);
+            if (invCatFilter === id) { invCatFilter = ''; invTypeFilter = ''; }
+            saveToLocal();
+            renderInventory();
+            renderCategoriesList();
+            showToast('تم حذف القسم', 'success');
         }
 
         // --- تقرير الأصناف والأرباح (من المبيعات) ---
@@ -4452,6 +4914,81 @@
         // --- Repairs Logic ---
         const REPAIR_FIELDS = ['repair-customer','repair-phone','repair-device','repair-imei','repair-issue','repair-cost','repair-price','repair-discount','repair-tech'];
 
+        // --- نوع العطل → تصنيف المستودع المطابق ('*' = كل الأصناف، null = بدون قطعة) ---
+        const ISSUE_TYPE_CATS = {
+            'شاشة': 'شاشات',
+            'بطارية': 'بطاريات',
+            'شاحن': 'شواحن',
+            'كفر': 'كفرات',
+            'سماعة': '*',
+            'كاميرا': '*',
+            'أخرى': '*',
+            'برمجي': null
+        };
+
+        // نص العطل المعروض (التفاصيل + نوع العطل/القطعة المستخدمة من المستودع)
+        function repairIssueText(r) {
+            if (!r) return '';
+            const t = (r.issue || '').trim();
+            const extra = (r.partName || '').trim() || (r.issueType || '').trim();
+            if (!extra) return t;
+            return t ? t + ' — ' + extra : extra;
+        }
+
+        // تغيير نوع العطل → إعادة بناء قائمة القطع من المستودع
+        function onRepairIssueTypeChange() { populateRepairParts(); }
+
+        function populateRepairParts(selectedId) {
+            const typeSel = document.getElementById('repair-issue-type');
+            const row = document.getElementById('repair-part-row');
+            const sel = document.getElementById('repair-part');
+            const label = document.getElementById('repair-part-label');
+            const hint = document.getElementById('repair-part-hint');
+            if (!typeSel || !row || !sel) return;
+            const type = typeSel.value;
+            const cat = resolveIssueCategory(type);
+            if (!type || cat === null) { row.classList.add('hidden'); sel.innerHTML = ''; if (hint) { hint.classList.add('hidden'); hint.innerHTML = ''; } return; }
+            row.classList.remove('hidden');
+            if (label) label.textContent = cat === '*' ? 'قطعة من المستودع (اختياري)' : 'نوع ال' + type + ' من المستودع';
+            const inv = window.globalInventory || [];
+            const items = inv.filter(i => cat === '*' || i.category === cat);
+            let html = '<option value="">— بدون قطعة من المستودع —</option>';
+            if (items.length) {
+                html += items.map(i => `<option value="${esc(i.id)}">${esc(i.name)} — مخزون ${Number(i.quantity) || 0} • ${Number(i.price) || 0} د.أ</option>`).join('');
+            }
+            if (selectedId) {
+                const still = inv.find(i => i.id === selectedId);
+                if (!still) html += `<option value="${esc(selectedId)}">قطعة لم تعد موجودة في المستودع</option>`;
+            }
+            sel.innerHTML = html;
+            sel.value = selectedId || '';
+            if (sel.value !== (selectedId || '')) sel.value = '';
+            onRepairPartChange();
+        }
+
+        // معاينة أثر اختيار القطعة على المخزون
+        function onRepairPartChange() {
+            const sel = document.getElementById('repair-part');
+            const hint = document.getElementById('repair-part-hint');
+            if (!sel || !hint) return;
+            const item = (window.globalInventory || []).find(i => i.id === sel.value);
+            if (!item) { hint.classList.add('hidden'); hint.innerHTML = ''; return; }
+            const q = Number(item.quantity) || 0;
+            hint.classList.remove('hidden');
+            hint.className = 'text-[10px] mt-1 font-bold ' + (q > 0 ? 'text-emerald-700' : 'text-red-600');
+            hint.innerHTML = `<i class="fa-solid fa-box-open ml-1"></i> سيُخصم 1 من «${esc(item.name)}» عند الحفظ — المتبقّي بعد الخصم: ${Math.max(q - 1, 0)}${q < 1 ? ' ⚠️ الكمية غير كافية' : ''}`;
+        }
+
+        // تعديل كمية صنف في المستودع (+1 إرجاع / −1 خصم)
+        function adjustPartStock(partId, delta) {
+            if (!partId) return null;
+            const it = (window.globalInventory || []).find(i => i.id === partId);
+            if (!it) return null;
+            const before = Number(it.quantity) || 0;
+            it.quantity = Math.max(before + delta, 0);
+            return { item: it, before };
+        }
+
         function openRepairModal(id = null) {
             const idInput = document.getElementById('repair-id');
             idInput.value = id || '';
@@ -4465,6 +5002,8 @@
                 document.getElementById('repair-device').value = r.device || '';
                 document.getElementById('repair-imei').value = r.imei || '';
                 document.getElementById('repair-issue').value = r.issue || '';
+                document.getElementById('repair-issue-type').value = r.issueType || '';
+                populateRepairParts(r.partId || '');
                 document.getElementById('repair-cost').value = r.cost ?? '';
                 document.getElementById('repair-price').value = r.grossPrice ?? r.price ?? '';
                 document.getElementById('repair-discount').value = r.discount || 0;
@@ -4477,6 +5016,8 @@
                 setRepairClientType(r.clientType === 'shop' ? 'shop' : 'customer', r.customerName);
             } else {
                 REPAIR_FIELDS.forEach(f => document.getElementById(f).value = '');
+                document.getElementById('repair-issue-type').value = '';
+                populateRepairParts('');
                 document.getElementById('repair-discount').value = '0';
                 document.getElementById('repair-payment').value = 'cash';
                 document.getElementById('repair-delivery-date').value = '';
@@ -4585,6 +5126,13 @@
             const phone = document.getElementById('repair-phone').value.trim();
             const device = document.getElementById('repair-device').value.trim();
             const issue = document.getElementById('repair-issue').value.trim();
+            const issueType = document.getElementById('repair-issue-type').value;
+            const partRow = document.getElementById('repair-part-row');
+            const partSel = document.getElementById('repair-part');
+            let partId = (partSel && partRow && !partRow.classList.contains('hidden')) ? partSel.value : '';
+            const partItem = partId ? (window.globalInventory || []).find(i => i.id === partId) : null;
+            if (partId && !partItem) partId = '';        // الصنف اختفى من المستودع
+            const partName = partItem ? partItem.name : '';
 
             if (!device) { showToast('أدخل نوع الجهاز', 'error'); document.getElementById('repair-device').focus(); return; }
 
@@ -4604,6 +5152,9 @@
                 clientType,
                 imei: document.getElementById('repair-imei').value.trim(),
                 issue,
+                issueType,
+                partId,
+                partName,
                 cost: Number(document.getElementById('repair-cost').value) || 0,
                 price: priceGross - discount,
                 grossPrice: priceGross,
@@ -4618,13 +5169,27 @@
                 photos: draftRepairPhotos
             };
 
+            // خصم القطعة من المستودع عند الحفظ — وتعديل الفرق عند تغيير القطعة في التعديل
+            const oldPartId = existing ? (existing.partId || '') : '';
+            let stockChanged = false, stockNote = '';
+            if (oldPartId && oldPartId !== partId && adjustPartStock(oldPartId, +1)) stockChanged = true;
+            if (partId && partId !== oldPartId) {
+                const res = adjustPartStock(partId, -1);
+                if (res) {
+                    stockChanged = true;
+                    if (res.before < 1) stockNote = ` — ⚠️ كمية «${res.item.name}» غير كافية في المستودع`;
+                }
+            }
+
             if (id) window.globalRepairs = window.globalRepairs.map(r => r.id === id ? item : r);
             else window.globalRepairs.push(item);
 
             syncRepairDebts();   // آجل الصيانة ينضم/يخرج من قائمة الذمم الموحّدة
             saveToLocal(); renderRepairs(); renderCustomers(); renderShops(); renderDebts(); updateDashboardStats(); refreshShopDetail(); refreshCustomerDetail();
+            if (stockChanged) { renderInventory(); updateDashboardStats(); }
             closeModal('modal-repair');
-            showToast(clientType === 'shop' ? 'تم الحفظ — الجهاز مسجّل على المحل' : 'تم الحفظ بنجاح', 'success');
+            const okMsg = clientType === 'shop' ? 'تم الحفظ — الجهاز مسجّل على المحل' : 'تم الحفظ بنجاح';
+            showToast(okMsg + stockNote, stockNote ? 'info' : 'success');
         }
 
         function updateRepairStatus(id, newStatus) {
@@ -4646,7 +5211,14 @@
         function deleteRepair(id) {
             const r = window.globalRepairs.find(x => x.id === id);
             if (!r) return;
-            deleteWithUndo('globalRepairs', id, () => { syncRepairDebts(); renderRepairs(); renderCustomers(); renderShops(); renderDebts(); updateDashboardStats(); refreshShopDetail(); refreshCustomerDetail(); });
+            // القِطعة المخصومة تُرجَع للمخزون عند الحذف، وتُخصم مجددًا عند التراجع عن الحذف
+            deleteWithUndo('globalRepairs', id, (restored) => {
+                if (r.partId && adjustPartStock(r.partId, restored ? -1 : +1)) {
+                    saveToLocal();
+                    renderInventory();
+                }
+                syncRepairDebts(); renderRepairs(); renderCustomers(); renderShops(); renderDebts(); updateDashboardStats(); refreshShopDetail(); refreshCustomerDetail();
+            });
         }
 
         // --- Repair Actions (WhatsApp, Copy, Print) ---
@@ -4668,7 +5240,7 @@
         function copyInvoice(id) {
             const r = window.globalRepairs.find(x => x.id === id);
             if(!r) return;
-            const text = `فاتورة صيانة - ${SHOP_NAME}\nالزبون: ${r.customerName}\nالجهاز: ${r.device}\nالعطل: ${r.issue}\nالحالة: ${r.status}\nالتكلفة: ${r.price} دينار.\n\nبإدارة محمد الخروبة - 0790000000`;
+            const text = `فاتورة صيانة - ${SHOP_NAME}\nالزبون: ${r.customerName}\nالجهاز: ${r.device}\nالعطل: ${repairIssueText(r)}\nالحالة: ${r.status}\nالتكلفة: ${r.price} دينار.\n\nبإدارة محمد الخروبة - 0790000000`;
             navigator.clipboard.writeText(text).then(() => showToast('تم نسخ الفاتورة للحافظة', 'success')).catch(() => showToast('فشل النسخ', 'error'));
         }
 
@@ -4687,7 +5259,7 @@
                         <tr><td style="padding: 10px; background: #f9f9f9; font-weight:bold;">رقم الهاتف</td><td style="padding: 10px;" dir="ltr">${esc(r.phone)}</td></tr>
                         <tr><td style="padding: 10px; background: #f9f9f9; font-weight:bold;">نوع الجهاز</td><td style="padding: 10px;">${esc(r.device)}</td></tr>
                         <tr><td style="padding: 10px; background: #f9f9f9; font-weight:bold;">رقم IMEI</td><td style="padding: 10px;">${esc(r.imei || '-')}</td></tr>
-                        <tr><td style="padding: 10px; background: #f9f9f9; font-weight:bold;">العطل / المشكلة</td><td style="padding: 10px;">${esc(r.issue)}</td></tr>
+                        <tr><td style="padding: 10px; background: #f9f9f9; font-weight:bold;">العطل / المشكلة</td><td style="padding: 10px;">${esc(repairIssueText(r))}</td></tr>
                         <tr><td style="padding: 10px; background: #f9f9f9; font-weight:bold;">تاريخ الاستلام</td><td style="padding: 10px;">${esc(r.date)}</td></tr>
                         <tr><td style="padding: 10px; background: #f9f9f9; font-weight:bold;">السعر المتفق عليه</td><td style="padding: 10px; font-size: 18px; font-weight: bold;">${Number(r.grossPrice ?? r.price)} د.أ</td></tr>
                         ${Number(r.discount) > 0 ? `
@@ -4720,7 +5292,7 @@
                     <div style="font-size: 10px; border-bottom: 1px dashed #000; padding-bottom: 2px; margin-bottom: 2px;">رقم: ${esc(r.id.substring(0,6))}</div>
                     <div style="font-weight: bold; font-size: 11px;">${esc(r.customerName)}</div>
                     <div style="font-size: 10px;">${esc(r.device)}</div>
-                    <div style="font-size: 10px; font-weight: bold; border-top: 1px dashed #000; margin-top: 2px; padding-top: 2px;">${esc((r.issue || '').substring(0, 20))}</div>
+                    <div style="font-size: 10px; font-weight: bold; border-top: 1px dashed #000; margin-top: 2px; padding-top: 2px;">${esc((r.partName || r.issue || '').substring(0, 20))}</div>
                     <div style="font-size: 8px; margin-top: 2px;">${esc(r.date)}</div>
                 </div>
             `;
@@ -4770,7 +5342,7 @@
                     (r.phone || '').includes(q) ||
                     (r.device || '').toLowerCase().includes(q) ||
                     (r.imei || '').includes(q) ||
-                    (r.issue || '').toLowerCase().includes(q) ||
+                    (repairIssueText(r) || '').toLowerCase().includes(q) ||
                     (r.tech || '').toLowerCase().includes(q) ||
                     (r.id || '').includes(q)
                 );
@@ -4846,7 +5418,7 @@
                             ${Array.isArray(r.photos) && r.photos.length ? `<button onclick="viewRepairPhotos('${r.id}')" class="text-[10px] bg-sky-100 text-sky-700 px-1.5 py-0.5 rounded font-bold hover:bg-sky-200" title="عرض صور الجهاز"><i class="fa-solid fa-camera"></i> ${r.photos.length}</button>` : ''}
                             ${r.signature ? `<span class="text-[10px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-bold" title="توقيع محفوظ"><i class="fa-solid fa-signature"></i></span>` : ''}
                         </div>
-                        <div class="text-xs text-gray-500 truncate max-w-[150px]" title="${esc(r.issue)}">${esc(r.issue)}</div>
+                        <div class="text-xs text-gray-500 truncate max-w-[150px]" title="${esc(repairIssueText(r))}">${esc(repairIssueText(r))}</div>
                         <div class="mt-1 flex flex-wrap items-center gap-1">${dueHtml}${warrantyHtml}${ageHtml}</div>
                     </td>
                     <td class="p-3">
@@ -5289,7 +5861,7 @@
                 <li class="p-2.5 flex justify-between items-center gap-2 hover:bg-gray-50">
                     <div class="min-w-0">
                         <div class="font-bold text-gray-800 truncate text-[13px]">${esc(r.device)}${r.payment === 'credit' ? ' <span class="text-[9px] font-bold bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded">آجل</span>' : ''}</div>
-                        <div class="text-[11px] text-gray-400 truncate">${esc(r.issue || '')} • ${esc(r.date)}${r.deliveryDate ? ' → ' + esc(r.deliveryDate) : ''}</div>
+                        <div class="text-[11px] text-gray-400 truncate">${esc(repairIssueText(r))} • ${esc(r.date)}${r.deliveryDate ? ' → ' + esc(r.deliveryDate) : ''}</div>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
                         <span class="font-bold text-blue-700 text-xs sensitive-data">${(Number(r.price) || 0).toFixed(2)}</span>
@@ -5389,7 +5961,7 @@
                     <table style="width:100%; text-align:right; border-collapse:collapse; margin-bottom:14px;" border="1">
                         <tr style="background:#f1f5f9;"><th style="padding:7px;">التاريخ</th><th style="padding:7px;">الجهاز</th><th style="padding:7px;">العطل</th><th style="padding:7px;">الحالة</th><th style="padding:7px;">المبلغ</th></tr>
                         ${[...st.repairs].sort((a, b) => (a.date || '').localeCompare(b.date || '')).map(r => `
-                        <tr><td style="padding:6px;">${esc(r.date)}</td><td style="padding:6px;">${esc(r.device)}</td><td style="padding:6px;">${esc(r.issue || '-')}</td><td style="padding:6px;">${esc(r.status)}</td><td style="padding:6px; font-weight:bold;">${(Number(r.price) || 0).toFixed(2)}</td></tr>`).join('')}
+                        <tr><td style="padding:6px;">${esc(r.date)}</td><td style="padding:6px;">${esc(r.device)}</td><td style="padding:6px;">${esc(repairIssueText(r) || '-')}</td><td style="padding:6px;">${esc(r.status)}</td><td style="padding:6px; font-weight:bold;">${(Number(r.price) || 0).toFixed(2)}</td></tr>`).join('')}
                     </table>` : `<p style="color:#666; margin-bottom:14px;">لا أجهزة مسجّلة.</p>`}
 
                     <h4 style="font-size:15px; font-weight:bold; margin:14px 0 6px; border-bottom:1px solid #ddd; padding-bottom:4px;">ج) مبيعات المحل ${sales.length ? '(' + sales.length + ' فاتورة)' : ''}</h4>
@@ -6210,7 +6782,8 @@
                             purchases: window.globalPurchases,
                             shops: window.globalShops || [],
                             stocktakes: window.globalStocktakes || [],
-                            supplierDebts: window.globalSupplierDebts || []
+                            supplierDebts: window.globalSupplierDebts || [],
+                            categories: window.globalCategories || []
                         };
                         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
                         const a = document.createElement('a');
@@ -6319,6 +6892,7 @@
                 localStorage.setItem('power_shops', JSON.stringify(window.globalShops || []));
                 localStorage.setItem('power_stocktakes', JSON.stringify(window.globalStocktakes || []));
                 localStorage.setItem('power_supplier_debts', JSON.stringify(window.globalSupplierDebts || []));
+                localStorage.setItem('power_categories', JSON.stringify(window.globalCategories || []));
             } catch(e) {
                 showToast('تنبيه: تعذر حفظ البيانات (مساحة التخزين ممتلئة؟)', 'error');
             }
@@ -6338,6 +6912,8 @@
             window.globalShops = safeParse('power_shops', []);
             window.globalStocktakes = safeParse('power_stocktakes', []);
             window.globalSupplierDebts = safeParse('power_supplier_debts', []);
+            window.globalCategories = safeParse('power_categories', []);
+            if (ensureCategories()) { try { localStorage.setItem('power_categories', JSON.stringify(window.globalCategories)); } catch(e) {} }
             syncRepairDebts();   // توحيد الديون: آجل الصيانة ينضم لقائمة الذمم الموحّدة
             
             try { pinHash = localStorage.getItem('power_pin') || null; } catch(e) { pinHash = null; }
